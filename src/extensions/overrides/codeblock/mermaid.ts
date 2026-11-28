@@ -1,6 +1,6 @@
 import { openLightbox } from "@/extensions/editor-handler/lightbox";
 import { resolveTheme } from "@/settings/setting-actions";
-import { DEBOUNCE_MS, MERMAID_DOMPURIFY_CONFIG } from "@/utils/constants";
+import { DEBOUNCE_MS, MERMAID_DOMPURIFY_CONFIG, THEME_MAP } from "@/utils/constants";
 import { debounce, rendererLogger, withLatestGuard } from "@/utils/helpers";
 import { type APP_ICONS, renderIcons } from "@/utils/icons";
 import type { Theme } from "@shared/schemas/store-schema";
@@ -30,29 +30,33 @@ export interface NodeViewState {
   currentNode: Node;
   isEditing: boolean;
   currentIcon: keyof typeof APP_ICONS | undefined;
+  lastRenderedCode: string | undefined;
+  lastRenderedTheme: Omit<Theme, "system"> | undefined;
 }
 
 const readMermaidThemeVariables = (theme: Omit<Theme, "system">) => {
   const styles = getComputedStyle(document.documentElement);
   const cssVar = (name: string) => styles.getPropertyValue(name).trim();
   const isDark = theme.startsWith("dark");
+
   return {
     darkMode: isDark,
     background: cssVar("--bg-editor"),
     primaryColor: cssVar("--bg-button"),
     primaryTextColor: cssVar("--text-main"),
     primaryBorderColor: cssVar("--border-color"),
-    secondaryColor: cssVar("--bg-sidebar"),
+    secondaryColor: cssVar("--bg-sidebar-section"),
     secondaryTextColor: cssVar("--text-main"),
     secondaryBorderColor: cssVar("--border-color"),
-    tertiaryColor: cssVar("--bg-sidebar-section"),
+    tertiaryColor: isDark ? "rgba(255, 255, 255, 0.06)" : "rgba(0, 0, 0, 0.04)",
     tertiaryTextColor: cssVar("--text-main"),
+    tertiaryBorderColor: cssVar("--border-subtle"),
     lineColor: cssVar("--text-muted"),
     textColor: cssVar("--text-main"),
     mainBkg: cssVar("--bg-button"),
     nodeBorder: cssVar("--border-color"),
-    clusterBkg: cssVar("--bg-sidebar"),
-    clusterBorder: cssVar("--border-color"),
+    clusterBkg: isDark ? "rgba(255, 255, 255, 0.03)" : "rgba(0, 0, 0, 0.03)",
+    clusterBorder: cssVar("--border-subtle"),
     edgeLabelBackground: cssVar("--bg-editor"),
     noteBkgColor: cssVar("--bg-sidebar-section"),
     noteTextColor: cssVar("--text-main"),
@@ -81,6 +85,17 @@ function subscribeTheme(cb: () => void) {
   };
 }
 
+const VALID_THEMES = Object.keys(THEME_MAP).filter((t) => t !== "system");
+
+const isValidTheme = (raw: unknown): raw is Omit<Theme, "system"> =>
+  typeof raw === "string" && VALID_THEMES.includes(raw);
+
+function getTheme() {
+  const raw = document.documentElement.dataset["theme"];
+  const resolved = !raw || raw === "system" ? resolveTheme("system") : raw;
+  return isValidTheme(resolved) ? resolved : undefined;
+}
+
 async function getMermaid(): Promise<Mermaid> {
   if (!MermaidState.modulePromise) {
     MermaidState.modulePromise = import("mermaid")
@@ -92,11 +107,10 @@ async function getMermaid(): Promise<Mermaid> {
       });
   }
   const mermaid = await MermaidState.modulePromise;
-  const raw = document.documentElement.dataset["theme"];
-  const resolved = !raw || raw === "system" ? resolveTheme("system") : raw;
+  const resolved = getTheme();
   // "system" is always resolved
   // in "data-theme". Acts purely as defensive check
-  if (MermaidState.activeTheme !== resolved) {
+  if (resolved && MermaidState.activeTheme !== resolved) {
     rendererLogger.devLog("[getMermaid]: Re-Initialising mermaid with new theme");
     mermaid.initialize({
       startOnLoad: false,
@@ -120,6 +134,8 @@ export const MermaidBlock = CodeBlockLowlight.extend({
         currentNode: node,
         isEditing: node.textContent.trim() === "",
         currentIcon: undefined,
+        lastRenderedCode: undefined,
+        lastRenderedTheme: undefined,
       });
       const nvState = createInitialNodeViewState();
       const dom = document.createElement("div");
@@ -155,6 +171,8 @@ export const MermaidBlock = CodeBlockLowlight.extend({
         guardedRender.invalidate();
         debouncedShowPreview.cancel();
         preview.classList.remove("is-loading");
+        nvState.lastRenderedCode = undefined;
+        nvState.lastRenderedTheme = undefined;
       };
       const setHidden = (el: HTMLElement, hidden: boolean) => {
         if (el.hidden !== hidden) el.hidden = hidden;
@@ -215,7 +233,16 @@ export const MermaidBlock = CodeBlockLowlight.extend({
       };
       const showPreview = () => {
         const isMermaid = nvState.currentNode.attrs["language"] === "mermaid";
+        const resolved = getTheme();
         const code = nvState.currentNode.textContent.trim();
+        if (
+          code === nvState.lastRenderedCode &&
+          resolved === nvState.lastRenderedTheme &&
+          preview.querySelector<SVGElement>("svg")
+        ) {
+          rendererLogger.devLog("[Mermaid-Block]: Prevented unnecessary re-render");
+          return;
+        }
         if (!isMermaid || !code) {
           resetView();
           return;
@@ -233,6 +260,9 @@ export const MermaidBlock = CodeBlockLowlight.extend({
           if (isStale()) return;
           const sanitized = DOMPurify.sanitize(svg, MERMAID_DOMPURIFY_CONFIG);
           preview.innerHTML = sanitized;
+          nvState.lastRenderedCode = code;
+          const lastTheme = getTheme();
+          nvState.lastRenderedTheme = lastTheme;
         } catch (error) {
           if (isStale()) return;
           const errEl = document.createElement("span");

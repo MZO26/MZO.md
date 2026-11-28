@@ -25,8 +25,7 @@ const CALLOUT_REGEX =
   /^>[ \t]*\[!(note|tip|warning|danger|info)\][ \t]*((?:\n>[ \t]?.*)*)(?=\n|$)/i;
 
 function toCalloutType(value: unknown): CalloutType {
-  const type =
-    typeof value === "string" && Object.hasOwn(APP_ICONS, value) ? value.toLowerCase() : "";
+  const type = typeof value === "string" ? value.toLowerCase() : "";
   return CALLOUT_TYPES.find((t) => t === type) ?? "note";
 }
 
