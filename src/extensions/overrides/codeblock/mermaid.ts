@@ -54,6 +54,9 @@ const readMermaidThemeVariables = (theme: Omit<Theme, "system">) => {
     clusterBkg: cssVar("--bg-sidebar"),
     clusterBorder: cssVar("--border-color"),
     edgeLabelBackground: cssVar("--bg-editor"),
+    noteBkgColor: cssVar("--bg-sidebar-section"),
+    noteTextColor: cssVar("--text-main"),
+    noteBorderColor: cssVar("--border-color"),
     fontFamily: "inherit",
   };
 };
