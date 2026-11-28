@@ -13,7 +13,7 @@ import { CALLOUT_LABELS } from "@/utils/constants";
 import type { Action } from "@/utils/types";
 import { EDITOR_EVENTS } from "@shared/shared-constants";
 import type { AppEvent, EditorCommands } from "@shared/shared-types";
-import type { Editor } from "@tiptap/core";
+import { type Editor } from "@tiptap/core";
 
 const editorCommands: Record<EditorEventStrings, EditorCommands> = {
   "editor:undo": {
@@ -132,6 +132,13 @@ const editorCommands: Record<EditorEventStrings, EditorCommands> = {
   "editor:callout-warning": setCallout("warning"),
   "editor:callout-danger": setCallout("danger"),
   "editor:callout-info": setCallout("info"),
+  "editor:mermaid-block": {
+    run: (editor: Editor) => {
+      return editor.chain().focus().toggleCodeBlock({ language: "mermaid" }).run();
+    },
+    isActive: (editor: Editor) => editor.isActive("codeBlock", { language: "mermaid" }),
+    label: "MERMAID_BlOCK",
+  },
 };
 
 function registerCommands(editor: Editor, commands: Record<EditorEventStrings, EditorCommands>) {
@@ -175,8 +182,7 @@ async function toggleMathInline(editor: Editor) {
 function setCallout(callout: CalloutType) {
   return {
     run: (editor: Editor) => {
-      editor.chain().focus().toggleCallout({ type: callout }).run();
-      return true;
+      return editor.chain().focus().toggleCallout({ type: callout }).run();
     },
     isActive: (editor: Editor) => editor.isActive("callout", { type: callout }),
     label: CALLOUT_LABELS[callout],

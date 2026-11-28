@@ -24,6 +24,7 @@ import {
   List,
   ListChecks,
   ListOrdered,
+  Maximize2,
   Pencil,
   Pin,
   Plus,
@@ -47,6 +48,7 @@ import {
 } from "lucide";
 
 const APP_ICONS = {
+  Maximize2,
   Pencil,
   Flame,
   TriangleAlert,

@@ -80,6 +80,7 @@ const EDITOR_EVENTS = {
   CALLOUT_INFO: "editor:callout-info",
   INLINE_CODE: "editor:inline-code",
   CODE_BLOCK: "editor:code-block",
+  MERMAID_BlOCK: "editor:mermaid-block",
   MATH_BLOCK: "editor:math-block",
   HORIZONTAL_RULE: "editor:horizontal-rule",
   LINK: "editor:link",

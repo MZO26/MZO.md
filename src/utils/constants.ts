@@ -120,6 +120,14 @@ const DOMPURIFY_CONFIG = {
   ALLOWED_URI_REGEXP: /^(?:(?:https|appimg):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
 };
 
+const MERMAID_DOMPURIFY_CONFIG = {
+  USE_PROFILES: { svg: true, svgFilters: true, html: true },
+  ADD_TAGS: ["foreignobject"],
+  ADD_ATTR: ["dominant-baseline"],
+  HTML_INTEGRATION_POINTS: { foreignobject: true },
+  FORBID_TAGS: ["form"],
+};
+
 const KATEX_MACROS = {
   "\\R": "\\mathbb{R}",
   "\\N": "\\mathbb{N}",
@@ -181,6 +189,7 @@ const EDITOR_WIDTH = ["comfortable", "normal", "wide"] as const;
 const NOTE_SECTION = ["search", "recent", "backlink", "outgoing", "related"] as const;
 
 export {
+  MERMAID_DOMPURIFY_CONFIG,
   ALLOWED_TYPES,
   BACKUP_LABELS,
   CALLOUT_LABELS,

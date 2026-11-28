@@ -486,6 +486,7 @@
   border: 1px solid var(--border-color);
   border-radius: 0.5rem;
   color: var(--hljs-fg);
+  margin: 0;
   padding: 1rem;
   white-space: pre-wrap;
   overflow-wrap: break-word;
@@ -712,7 +713,7 @@
   background-color: var(--selection-bg);
 }
 
-.callout {
+.ProseMirror .callout {
   --callout-color: var(--callout-note, 59, 130, 246);
   margin: 1rem 0;
   padding: 0.75rem 1rem;
@@ -722,7 +723,7 @@
   background: rgba(var(--callout-color), 0.06);
 }
 
-.callout-header {
+.ProseMirror .callout-header {
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -733,42 +734,139 @@
   user-select: none;
 }
 
-.callout-icon {
+.ProseMirror .callout-icon {
   flex-shrink: 0;
   margin-top: 0.35rem;
 }
 
-.callout-icon svg {
+.ProseMirror .callout-icon svg {
   width: 17px;
   height: 17px;
   stroke: currentColor;
 }
 
-.callout-content > :first-child {
+.ProseMirror .callout-content > :first-child {
   margin-top: 0;
 }
-.callout-content > :last-child {
+
+.ProseMirror .callout-content > :last-child {
   margin-bottom: 0;
 }
 
-.callout[data-callout-type="note"] {
+.ProseMirror .callout[data-callout-type="note"] {
   --callout-color: var(--callout-note);
 }
-.callout[data-callout-type="tip"] {
+.ProseMirror .callout[data-callout-type="tip"] {
   --callout-color: var(--callout-tip);
 }
-.callout[data-callout-type="warning"] {
+.ProseMirror .callout[data-callout-type="warning"] {
   --callout-color: var(--callout-warning);
 }
-.callout[data-callout-type="danger"] {
+.ProseMirror .callout[data-callout-type="danger"] {
   --callout-color: var(--callout-danger);
 }
-.callout[data-callout-type="info"] {
+.ProseMirror .callout[data-callout-type="info"] {
   --callout-color: var(--callout-info);
 }
 
-[data-theme="dark"] .callout,
-[data-theme="dark_warm"] .callout {
+.ProseMirror [data-theme="dark"] .callout,
+.ProseMirror [data-theme="dark_warm"] .callout {
   background: rgba(var(--callout-color), 0.1);
   border-color: rgba(var(--callout-color), 0.25);
+}
+
+.ProseMirror .mermaid-block {
+  position: relative;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  border-radius: 0.5rem;
+}
+
+.ProseMirror .mermaid-block.is-mermaid {
+  position: relative;
+  margin: 0.75em 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background-color: var(--bg-editor);
+  overflow: hidden;
+}
+
+.ProseMirror .mermaid-block .mermaid-block-toggle {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+.ProseMirror .mermaid-block .mermaid-block-toggle:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: var(--text-main);
+}
+
+.ProseMirror .mermaid-block .mermaid-block-toggle:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 4rem;
+  padding: 1.5rem 1rem;
+  overflow: auto;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-code {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  color: var(--text-main);
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  tab-size: 2;
+  overflow-x: auto;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-code code {
+  padding: 0;
+  border: none;
+  background: none !important;
+  color: inherit;
+  font: inherit;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-error {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
+.ProseMirror .mermaid-block [hidden] {
+  display: none !important;
+}
+
+.ProseMirror .mermaid-block.selection-highlight {
+  background: rgba(82, 82, 91, 0.07);
+  border-radius: 2px;
+}
+
+@keyframes mermaid-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ProseMirror .mermaid-block-preview svg {
+  animation: mermaid-reveal 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }

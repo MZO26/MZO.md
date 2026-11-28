@@ -312,6 +312,7 @@ export {
   handleOpenWelcomeNote,
   handleUpdateSettings,
   openPath,
+  resolveTheme,
   restoreDbBackup,
   setEditorWidth,
   setFocusMode,

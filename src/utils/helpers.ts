@@ -96,33 +96,7 @@ function createAsyncHandler<T extends Event>(
   };
 }
 
-/**
- * Returns a promise that resolves after the given delay.
- *
- * @param ms - Delay in milliseconds.
- * @returns A promise that fulfils with `undefined` after `ms`.
- *
- * @example
- * await sleep(500); // wait ~500 ms
- */
-
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/**
- * Waits for the browser to complete a number of animation frames.
- *
- * Useful for deferring work (e.g. layout measurement, DOM buildup) until
- * after the compositor has actually painted. The default of two frames
- * ensures both the paint and the composite step have completed.
- *
- * @param frames - Number of `requestAnimationFrame` ticks to wait for. Defaults to `2`.
- * @returns Resolves once all frames have been painted.
- *
- * @example
- * element.style.transform = "scale(1)";
- * await waitForPaint();
- * const { width } = element.getBoundingClientRect(); // reliable after paint
- */
 
 async function waitForPaint(frames = 2): Promise<void> {
   for (let i = 0; i < frames; i++) {
@@ -310,21 +284,6 @@ function memoize<A extends unknown[], R>(
   return memoized;
 }
 
-/**
- * Returns a shallow copy of a record with specified keys removed.
- *
- * Also drops any entries whose value is `undefined`. The original object
- * is not mutated.
- *
- * @param record - The source record.
- * @param keysToRemove - A single key or a set of keys to exclude.
- * @returns A new record without the removed (and undefined) entries.
- *
- * @example
- * omitKeys({ a: 1, b: 2, c: 3 }, "b");        // { a: 1, c: 3 }
- * omitKeys({ a: 1, b: 2, c: 3 }, new Set(["a", "c"])); // { b: 2 }
- */
-
 function omitKeys<K extends Id, V>(
   record: Record<K, V>,
   keysToRemove: Set<Id> | Id,
@@ -339,20 +298,6 @@ function omitKeys<K extends Id, V>(
   return next;
 }
 
-/**
- * Sort comparator for note list items.
- *
- * Order: pinned first → newest `created_at` first → title A→Z
- * (accent-sensitive, natural numeric ordering).
- *
- * @param a - First note.
- * @param b - Second note.
- * @returns Negative if `a` precedes `b`, positive if after, zero if equal.
- *
- * @example
- * notes.sort(compareNotes);
- */
-
 function compareNotes(a: NoteListItem, b: NoteListItem) {
   if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
   if (a.created_at > b.created_at) return -1;
@@ -363,35 +308,10 @@ function compareNotes(a: NoteListItem, b: NoteListItem) {
   });
 }
 
-/**
- * Extracts the file extension from a file name (lowercased).
- *
- * @param name - File name, e.g. `"report.FINAL.PDF"`.
- * @returns The extension without the dot, or `""` if none is present.
- *
- * @example
- * getExtension("report.pdf");   // "pdf"
- * getExtension("notes.md");     // "md"
- * getExtension("draft.TXT");    // "txt"
- * getExtension("index.html");   // "html"
- * getExtension("README");       // ""
- */
-
 function getExtension(name: string) {
   const index = name.lastIndexOf(".");
   return index > 0 ? name.slice(index + 1).toLowerCase() : "";
 }
-
-/**
- * Opens a `<dialog>` modally and resolves when it is closed.
- *
- * @param dialog - The dialog element to show.
- * @returns The dialog's `returnValue` at the time of closing (default `""`).
- *
- * @example
- * const result = await showDialog(myDialog);
- * if (result === "confirm") save();
- */
 
 async function showDialog(dialog: HTMLDialogElement) {
   return new Promise((resolve) => {
@@ -402,34 +322,28 @@ async function showDialog(dialog: HTMLDialogElement) {
   });
 }
 
-/**
- * Shows a confirm dialog and resolves to a boolean.
- *
- * Sets the dialog title, resets `returnValue` to `""` (so dismissing via
- * Escape or backdrop click yields `false`, not a stale value), awaits
- * {@link showDialog}, clears the title, and returns whether the user
- * explicitly confirmed.
- *
- * @param dialog The `<dialog>` element to show.
- * @param titleEl Element inside the dialog that receives the title text.
- * @param title Confirmation prompt text.
- * @returns `true` if the user clicked confirm, `false` for cancel or dismiss.
- *
- * @example
- * const ok = await confirmWithDialog(
- *   requireElement<HTMLDialogElement>("#confirm-dialog"),
- *   requireElement<HTMLElement>("#confirm-title"),
- *   "Delete this note?",
- * );
- * if (ok) await handleDeleteNote("note-abc123");
- */
-
-async function confirmWithDialog(dialog: HTMLDialogElement, titleEl: HTMLElement, title: string) {
+async function confirmWithDialog(
+  dialog: HTMLDialogElement,
+  titleEl: HTMLElement,
+  title: string,
+): Promise<boolean> {
   titleEl.textContent = title;
   dialog.returnValue = "";
-  const result = await showDialog(dialog);
-  titleEl.textContent = "";
-  return result === "confirm";
+  try {
+    const result = await showDialog(dialog);
+    return result === "confirm";
+  } finally {
+    void waitForAnimations(dialog)
+      .then(() => {
+        if (!dialog.open) {
+          titleEl.textContent = "";
+        }
+      })
+      .catch(rendererLogger.appError);
+  }
+}
+async function waitForAnimations(dialog: HTMLDialogElement) {
+  await Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished));
 }
 
 export {
@@ -443,6 +357,7 @@ export {
   omitKeys,
   showDialog,
   sleep,
+  waitForAnimations,
   waitForPaint,
   withLatestGuard,
   withPerformanceLog,

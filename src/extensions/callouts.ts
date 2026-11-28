@@ -1,4 +1,4 @@
-import { renderIcons } from "@/utils/icons";
+import { APP_ICONS, renderIcons } from "@/utils/icons";
 import { InputRule, Node, PasteRule, mergeAttributes } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import { findWrapping } from "@tiptap/pm/transform";
@@ -13,7 +13,7 @@ const CALLOUT_CONFIG = {
   warning: { label: "Warning", icon: "TriangleAlert" },
   danger: { label: "Danger", icon: "Zap" },
   info: { label: "Info", icon: "Info" },
-} satisfies Record<CalloutType, { label: string; icon: string }>;
+} satisfies Record<CalloutType, { label: string; icon: keyof typeof APP_ICONS }>;
 
 const CALLOUT_INPUT_REGEX = /^(?:>\s?)?\[!(note|tip|warning|danger|info)\]\s$/i;
 
@@ -25,7 +25,8 @@ const CALLOUT_REGEX =
   /^>[ \t]*\[!(note|tip|warning|danger|info)\][ \t]*((?:\n>[ \t]?.*)*)(?=\n|$)/i;
 
 function toCalloutType(value: unknown): CalloutType {
-  const type = typeof value === "string" ? value.toLowerCase() : "";
+  const type =
+    typeof value === "string" && Object.hasOwn(APP_ICONS, value) ? value.toLowerCase() : "";
   return CALLOUT_TYPES.find((t) => t === type) ?? "note";
 }
 
@@ -226,7 +227,7 @@ export const Callout = Node.create({
   },
 });
 
-function createIcon(icon: string) {
+function createIcon(icon: keyof typeof APP_ICONS) {
   if (typeof document === "undefined") {
     return ["span", { class: "callout-icon" }, ["i", { "data-lucide": icon }]];
   }

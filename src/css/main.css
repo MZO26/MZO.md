@@ -67,9 +67,30 @@
     overlay 0.3s allow-discrete;
 }
 
+.lightbox {
+  width: min(90vw, 1200px);
+  max-height: 90vh;
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 18px;
+  user-select: none;
+  background-color: var(--bg-editor);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: scale(0.95);
+  transition:
+    visibility 0.3s ease,
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    display 0.3s allow-discrete,
+    overlay 0.3s allow-discrete;
+}
+
 .math-dialog[open],
 .quick-switch-dialog[open],
-.delete-dialog[open] {
+.delete-dialog[open],
+.lightbox[open] {
   opacity: 1;
   transform: scale(1);
   visibility: visible;
@@ -78,7 +99,8 @@
 @starting-style {
   .math-dialog[open],
   .quick-switch-dialog[open],
-  .delete-dialog[open] {
+  .delete-dialog[open],
+  .lightbox[open] {
     opacity: 0;
     transform: scale(0.95);
     visibility: hidden;
@@ -88,19 +110,22 @@
 @starting-style {
   .math-dialog[open]::backdrop,
   .delete-dialog[open]::backdrop,
-  .quick-switch-dialog[open]::backdrop {
+  .quick-switch-dialog[open]::backdrop,
+  .lightbox[open]::backdrop {
     opacity: 0;
     visibility: hidden;
   }
 }
 
-.quick-switch-dialog:not([open]) {
+.quick-switch-dialog:not([open]),
+.lightbox:not([open]) {
   display: none !important;
 }
 
 .math-dialog::backdrop,
 .quick-switch-dialog::backdrop,
-.delete-dialog::backdrop {
+.delete-dialog::backdrop,
+.lightbox::backdrop {
   background: rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(6px);
   opacity: 0;
@@ -114,14 +139,16 @@
 
 .math-dialog[open]::backdrop,
 .delete-dialog[open]::backdrop,
-.quick-switch-dialog[open]::backdrop {
+.quick-switch-dialog[open]::backdrop,
+.lightbox[open]::backdrop {
   opacity: 1;
   visibility: visible;
 }
 
 .math-dialog-form,
 .delete-dialog-form,
-.quick-switch-dialog-form {
+.quick-switch-dialog-form,
+.lightbox form {
   display: flex;
   flex-direction: column;
   position: relative;
@@ -130,7 +157,8 @@
 .math-close-btn,
 .quick-switch-close-btn,
 .delete-close-btn,
-.close-setting-modal-btn {
+.close-setting-modal-btn,
+.lightbox-close-btn {
   position: absolute;
   z-index: 2;
   background: transparent;
@@ -143,6 +171,11 @@
   justify-content: center;
   border-radius: 6px;
   transition: background-color 0.2s ease;
+}
+
+.lightbox-close-btn {
+  top: 10px;
+  right: 10px;
 }
 
 .math-close-btn,
@@ -204,6 +237,31 @@
   align-items: center;
   padding: 24px;
   gap: 16px;
+}
+
+.lightbox-content {
+  width: 100%;
+  max-height: 90vh;
+  padding: clamp(12px, 3vw, 24px);
+  overflow: auto;
+  display: flex;
+  align-items: safe center;
+  justify-content: safe center;
+}
+
+.lightbox-content svg {
+  width: 100%;
+  height: auto;
+  max-width: none !important;
+  max-height: 75vh;
+}
+
+.lightbox-content img {
+  max-width: 100%;
+  max-height: calc(90vh - 48px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
 }
 
 .delete-dialog-description {
@@ -911,7 +969,8 @@ svg.empty-state-icon {
   background: color-mix(in srgb, var(--bg-editor) 78%, transparent);
 }
 
-.spinner {
+.spinner,
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview.is-loading::after {
   width: 18px;
   height: 18px;
   color: var(--text-muted);
@@ -919,6 +978,36 @@ svg.empty-state-icon {
   border-top-color: currentColor;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview {
+  position: relative;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview.is-loading {
+  min-height: 120px;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview.is-loading svg {
+  opacity: 0.35;
+  transition: opacity 0.15s ease;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview.is-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  opacity: 0;
+  animation:
+    spin 0.7s linear infinite,
+    mermaid-fade-in 0.15s ease 0.15s forwards;
+}
+
+@keyframes mermaid-fade-in {
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes spin {

@@ -60,6 +60,9 @@ interface DialogRegistry {
   // math dialog
   mathDialog: HTMLDialogElement;
   mathInput: HTMLTextAreaElement;
+  // lightbox dialog
+  lightboxDialog: HTMLDialogElement;
+  lightboxContent: HTMLDivElement;
 }
 
 type RegistryState = {
@@ -144,6 +147,8 @@ function initDialogRegistry() {
     switchListEl: requireElement<HTMLDivElement>(".quick-switch-list"),
     mathDialog: requireElement<HTMLDialogElement>(".math-dialog"),
     mathInput: requireElement<HTMLTextAreaElement>("#math-input"),
+    lightboxDialog: requireElement<HTMLDialogElement>("#lightbox-dialog"),
+    lightboxContent: requireElement<HTMLDivElement>(".lightbox-content"),
   });
 }
 

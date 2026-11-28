@@ -12,6 +12,7 @@ import { Placeholder } from "@/extensions/decorations/placeholder";
 import { TocSelectedHeading } from "@/extensions/decorations/selected-heading";
 import { DropHandler } from "@/extensions/editor-handler/drop-handler";
 import { MasterShortcuts } from "@/extensions/editor-handler/editor-shortcuts";
+import { openLightbox } from "@/extensions/editor-handler/lightbox";
 import {
   GoogleDocsCleanup,
   PasteHandler,
@@ -27,6 +28,7 @@ import { InputRules } from "@/extensions/input-rules";
 import { CustomBlockquote } from "@/extensions/overrides/blockquote";
 import { CodeblockHandler } from "@/extensions/overrides/codeblock/codeblock-handler";
 import { lowlight } from "@/extensions/overrides/codeblock/lowlight";
+import { MermaidBlock } from "@/extensions/overrides/codeblock/mermaid";
 import { CustomHeading, TitleEnforcer } from "@/extensions/overrides/headings";
 import { LinkWithTitle } from "@/extensions/overrides/link";
 import { CustomBlockMath, CustomInlineMath } from "@/extensions/overrides/mathematics/mathematics";
@@ -51,7 +53,6 @@ import { isNoteID, type Id, type Note } from "@shared/schemas/note-schema";
 import type { AppSettings } from "@shared/schemas/store-schema";
 import { APP_EVENTS, EMPTY_DOC, MAX_CHARACTERS } from "@shared/shared-constants";
 import { Editor } from "@tiptap/core";
-import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import Image from "@tiptap/extension-image";
 import { ListKit } from "@tiptap/extension-list";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
@@ -169,7 +170,7 @@ function getNoteEditorExtensions() {
         return true;
       },
     }),
-    CodeBlockLowlight.configure({
+    MermaidBlock.configure({
       lowlight,
       enableTabIndentation: true,
       tabSize: 2,
@@ -256,6 +257,15 @@ function setupEditorListeners(editorWrapper: HTMLDivElement, editor: Editor) {
       window.electronAPI.showContextMenu("table");
     }
   };
+  const handleImageLightbox = (event: MouseEvent) => {
+    if (!(event.target instanceof HTMLImageElement)) return;
+    const img = document.createElement("img");
+    Object.assign(img, {
+      src: event.target.src,
+      alt: event.target.alt,
+    });
+    void openLightbox(img).catch(rendererLogger.appError);
+  };
   const handleErrorEvent = (event: ErrorEvent) => {
     if (!(event.target instanceof HTMLImageElement)) return;
     const pos = editor.view.posAtDOM(event.target, 0);
@@ -267,6 +277,7 @@ function setupEditorListeners(editorWrapper: HTMLDivElement, editor: Editor) {
   };
   editorWrapper.addEventListener("contextmenu", handleContextMenu);
   editorWrapper.addEventListener("error", handleErrorEvent, { capture: true });
+  editorWrapper.addEventListener("dblclick", handleImageLightbox);
   return function unsubscribe() {
     unsubAppEvents();
     unsubCommands();
@@ -274,6 +285,7 @@ function setupEditorListeners(editorWrapper: HTMLDivElement, editor: Editor) {
     editorWrapper.removeEventListener("error", handleErrorEvent, {
       capture: true,
     });
+    editorWrapper.removeEventListener("dblclick", handleImageLightbox);
   };
 }
 

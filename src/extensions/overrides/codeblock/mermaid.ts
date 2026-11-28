@@ -1,0 +1,293 @@
+import { openLightbox } from "@/extensions/editor-handler/lightbox";
+import { resolveTheme } from "@/settings/setting-actions";
+import { DEBOUNCE_MS, MERMAID_DOMPURIFY_CONFIG } from "@/utils/constants";
+import { debounce, rendererLogger, withLatestGuard } from "@/utils/helpers";
+import { type APP_ICONS, renderIcons } from "@/utils/icons";
+import type { Theme } from "@shared/schemas/store-schema";
+import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import { type Node } from "@tiptap/pm/model";
+import DOMPurify from "dompurify";
+
+/* eslint-disable @typescript-eslint/consistent-type-imports */
+
+type Mermaid = typeof import("mermaid").default;
+
+interface MermaidState {
+  modulePromise: Promise<Mermaid> | undefined;
+  activeTheme: Omit<Theme, "system"> | undefined;
+  observer: MutationObserver | undefined;
+  themeListeners: Set<() => void>;
+}
+
+const MermaidState: MermaidState = {
+  modulePromise: undefined,
+  activeTheme: undefined,
+  observer: undefined,
+  themeListeners: new Set<() => void>(),
+};
+
+export interface NodeViewState {
+  currentNode: Node;
+  isEditing: boolean;
+  currentIcon: keyof typeof APP_ICONS | undefined;
+}
+
+const readMermaidThemeVariables = (theme: Omit<Theme, "system">) => {
+  const styles = getComputedStyle(document.documentElement);
+  const cssVar = (name: string) => styles.getPropertyValue(name).trim();
+  const isDark = theme.startsWith("dark");
+  return {
+    darkMode: isDark,
+    background: cssVar("--bg-editor"),
+    primaryColor: cssVar("--bg-button"),
+    primaryTextColor: cssVar("--text-main"),
+    primaryBorderColor: cssVar("--border-color"),
+    secondaryColor: cssVar("--bg-sidebar"),
+    secondaryTextColor: cssVar("--text-main"),
+    secondaryBorderColor: cssVar("--border-color"),
+    tertiaryColor: cssVar("--bg-sidebar-section"),
+    tertiaryTextColor: cssVar("--text-main"),
+    lineColor: cssVar("--text-muted"),
+    textColor: cssVar("--text-main"),
+    mainBkg: cssVar("--bg-button"),
+    nodeBorder: cssVar("--border-color"),
+    clusterBkg: cssVar("--bg-sidebar"),
+    clusterBorder: cssVar("--border-color"),
+    edgeLabelBackground: cssVar("--bg-editor"),
+    fontFamily: "inherit",
+  };
+};
+
+function subscribeTheme(cb: () => void) {
+  MermaidState.themeListeners.add(cb);
+  if (!MermaidState.observer) {
+    MermaidState.observer = new MutationObserver(() => {
+      MermaidState.themeListeners.forEach((fn) => fn());
+    });
+    MermaidState.observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+  }
+  return () => {
+    MermaidState.themeListeners.delete(cb);
+    if (MermaidState.themeListeners.size === 0) {
+      MermaidState.observer?.disconnect();
+      MermaidState.observer = undefined;
+    }
+  };
+}
+
+async function getMermaid(): Promise<Mermaid> {
+  if (!MermaidState.modulePromise) {
+    MermaidState.modulePromise = import("mermaid")
+      .then((m) => m.default)
+      .catch((error: unknown) => {
+        MermaidState.modulePromise = undefined;
+        rendererLogger.appError("[getMermaid]: Failed to lazy load mermaid", error);
+        throw error;
+      });
+  }
+  const mermaid = await MermaidState.modulePromise;
+  const raw = document.documentElement.dataset["theme"];
+  const resolved = !raw || raw === "system" ? resolveTheme("system") : raw;
+  // "system" is always resolved
+  // in "data-theme". Acts purely as defensive check
+  if (MermaidState.activeTheme !== resolved) {
+    rendererLogger.devLog("[getMermaid]: Re-Initialising mermaid with new theme");
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: "base",
+      themeVariables: readMermaidThemeVariables(resolved),
+      htmlLabels: false,
+    });
+    MermaidState.activeTheme = resolved;
+  }
+  return mermaid;
+}
+
+export const isMermaidBlock = (node: Node) =>
+  !!node.type.spec.code && node.attrs["language"] === "mermaid";
+
+export const MermaidBlock = CodeBlockLowlight.extend({
+  addNodeView() {
+    return ({ editor, node, getPos }) => {
+      const createInitialNodeViewState = (): NodeViewState => ({
+        currentNode: node,
+        isEditing: node.textContent.trim() === "",
+        currentIcon: undefined,
+      });
+      const nvState = createInitialNodeViewState();
+      const dom = document.createElement("div");
+      dom.className = "mermaid-block";
+      const preview = document.createElement("div");
+      preview.className = "mermaid-block-preview";
+      preview.contentEditable = "false";
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "mermaid-block-toggle";
+      toggleBtn.contentEditable = "false";
+      const pre = document.createElement("pre");
+      pre.className = "mermaid-block-code";
+      const contentDOM = document.createElement("code");
+      pre.append(contentDOM);
+      dom.append(preview, pre, toggleBtn);
+      const previewClickHandler = () => {
+        if (nvState.isEditing) return;
+        const svg = preview.querySelector<SVGElement>("svg");
+        if (!svg) return;
+        const clone = svg.cloneNode(true);
+        if (!(clone instanceof SVGElement)) return;
+        clone.style.maxWidth = "none";
+        void openLightbox(clone).catch(rendererLogger.appError);
+      };
+      toggleBtn.addEventListener("click", previewClickHandler);
+      const refreshPreview = () => {
+        if (isMermaidBlock(nvState.currentNode) && !nvState.isEditing) showPreview();
+      };
+      const unsubscribeTheme = subscribeTheme(refreshPreview);
+      const resetView = () => {
+        preview.innerHTML = "";
+        guardedRender.invalidate();
+        debouncedShowPreview.cancel();
+        preview.classList.remove("is-loading");
+      };
+      const setHidden = (el: HTMLElement, hidden: boolean) => {
+        if (el.hidden !== hidden) el.hidden = hidden;
+      };
+      const syncEditingWithSelection = () => {
+        const pos = getPos();
+        if (typeof pos !== "number") return;
+        const { from, to } = editor.state.selection;
+        const end = pos + nvState.currentNode.nodeSize;
+        const isInside = from >= pos && to <= end;
+        if (nvState.isEditing !== isInside) {
+          nvState.isEditing = isInside;
+          updateVisibility();
+          if (isInside) {
+            guardedRender.invalidate();
+            debouncedShowPreview.cancel();
+            preview.classList.remove("is-loading");
+          } else {
+            showPreview();
+          }
+        }
+      };
+      editor.on("selectionUpdate", syncEditingWithSelection);
+      const selectionHandler = () => {
+        const pos = getPos();
+        if (typeof pos !== "number") return;
+        editor
+          .chain()
+          .focus()
+          .setTextSelection(pos + 1)
+          .run();
+      };
+      preview.addEventListener("click", selectionHandler);
+      const updateVisibility = () => {
+        const { currentNode, isEditing } = nvState;
+        const isMermaid = currentNode.attrs["language"] === "mermaid";
+        const hasCode = currentNode.textContent.trim() !== "";
+        const showCode = !isMermaid || isEditing || !hasCode;
+        dom.classList.toggle("is-mermaid", isMermaid);
+        setHidden(pre, !showCode);
+        setHidden(preview, showCode);
+        setHidden(toggleBtn, showCode);
+        if (isMermaid) {
+          Object.assign(toggleBtn, {
+            disabled: !hasCode,
+            title: "Maximize",
+          });
+          updateIcon("Maximize2");
+        }
+      };
+      const updateIcon = (icon: keyof typeof APP_ICONS) => {
+        if (nvState.currentIcon === icon) return;
+        nvState.currentIcon = icon;
+        const placeholder = document.createElement("i");
+        placeholder.setAttribute("data-lucide", icon);
+        toggleBtn.replaceChildren(placeholder);
+        renderIcons(toggleBtn);
+      };
+      const showPreview = () => {
+        const isMermaid = nvState.currentNode.attrs["language"] === "mermaid";
+        const code = nvState.currentNode.textContent.trim();
+        if (!isMermaid || !code) {
+          resetView();
+          return;
+        }
+        void guardedRender(code).catch(rendererLogger.appError);
+      };
+      const debouncedShowPreview = debounce(showPreview, DEBOUNCE_MS.fast);
+      const guardedRender = withLatestGuard(async (isStale, code: string) => {
+        const id = `mermaid-${crypto.randomUUID()}`;
+        preview.classList.add("is-loading");
+        try {
+          const mermaid = await getMermaid();
+          if (isStale()) return;
+          const { svg } = await mermaid.render(id, code);
+          if (isStale()) return;
+          const sanitized = DOMPurify.sanitize(svg, MERMAID_DOMPURIFY_CONFIG);
+          preview.innerHTML = sanitized;
+        } catch (error) {
+          if (isStale()) return;
+          const errEl = document.createElement("span");
+          errEl.className = "mermaid-block-error";
+          errEl.textContent = "Invalid Syntax";
+          preview.replaceChildren(errEl);
+          rendererLogger.appError(
+            "[guardedRender (Mermaid-Extension)]: Failed to render svg",
+            error,
+          );
+        } finally {
+          if (!isStale()) preview.classList.remove("is-loading");
+        }
+      });
+      syncEditingWithSelection();
+      updateVisibility();
+      if (!nvState.isEditing) {
+        showPreview();
+      }
+      return {
+        dom,
+        contentDOM,
+        update(updated) {
+          if (updated.type !== nvState.currentNode.type) {
+            return false;
+          }
+          nvState.currentNode = updated;
+          const isMermaid = updated.attrs["language"] === "mermaid";
+          updateVisibility();
+          if (!isMermaid) {
+            resetView();
+            return true;
+          }
+          if (!nvState.isEditing) {
+            debouncedShowPreview();
+          }
+          return true;
+        },
+        ignoreMutation(mutation) {
+          if (mutation.type === "selection") return false;
+          return !contentDOM.contains(mutation.target);
+        },
+        stopEvent(event) {
+          if (!(event.target instanceof globalThis.Node)) return false;
+          if (toggleBtn.contains(event.target)) return true;
+          if (preview.contains(event.target)) return true;
+          return false;
+        },
+        destroy() {
+          editor.off("selectionUpdate", syncEditingWithSelection);
+          guardedRender.invalidate();
+          debouncedShowPreview.cancel();
+          preview.classList.remove("is-loading");
+          toggleBtn.removeEventListener("click", previewClickHandler);
+          preview.removeEventListener("click", selectionHandler);
+          unsubscribeTheme();
+        },
+      };
+    };
+  },
+});

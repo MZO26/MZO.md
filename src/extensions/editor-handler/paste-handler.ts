@@ -23,7 +23,8 @@ export const PasteHandler = Extension.create({
       new Plugin({
         key: new PluginKey("pasteHandler"),
         props: {
-          handlePaste(_view, event) {
+          handlePaste(view, event) {
+            if (view.state.selection.$from.parent.type.spec.code) return false;
             const clipboardData = event.clipboardData;
             if (!clipboardData) return false;
             if (clipboardData.files.length > 0) {
