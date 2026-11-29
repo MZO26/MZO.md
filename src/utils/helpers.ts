@@ -342,12 +342,22 @@ async function confirmWithDialog(
       .catch(rendererLogger.appError);
   }
 }
+
+async function closeOtherDialogs(except?: HTMLDialogElement) {
+  const others = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].filter(
+    (dialog) => dialog !== except,
+  );
+  for (const dialog of others) dialog.close("cancel");
+  await Promise.all(others.map((dialog) => waitForAnimations(dialog)));
+}
+
 async function waitForAnimations(dialog: HTMLDialogElement) {
   await Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished));
 }
 
 export {
   clearAllMemoizedCaches,
+  closeOtherDialogs,
   compareNotes,
   confirmWithDialog,
   createAsyncHandler,

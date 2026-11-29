@@ -1,4 +1,4 @@
-import { APP_ICONS, renderIcons } from "@/utils/icons";
+import { type APP_ICONS, renderIcons } from "@/utils/icons";
 import { InputRule, Node, PasteRule, mergeAttributes } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import { findWrapping } from "@tiptap/pm/transform";

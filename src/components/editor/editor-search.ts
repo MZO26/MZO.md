@@ -5,12 +5,12 @@ import { useCore, useUI } from "@/utils/registry";
 import type { SearchQuery } from "@shared/schemas/note-schema";
 import { APP_EVENTS, MIN_SEARCH_LENGTH } from "@shared/shared-constants";
 
-export type EditorSearchState = {
+export interface EditorSearchState {
   isOpen: boolean;
   isReplaceOpen: boolean;
   query: SearchQuery;
   replaceText: string;
-};
+}
 
 type QueryOptions = "new" | "prev" | "next" | "clear" | "replace-one" | "replace-all";
 

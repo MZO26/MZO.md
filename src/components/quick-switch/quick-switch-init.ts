@@ -6,18 +6,24 @@ import { selectActive, setShortcuts } from "@/components/quick-switch/quick-swit
 import { waitForFlush } from "@/notes/note-actions";
 import { stateStore } from "@/state/state";
 import { DEBOUNCE_MS } from "@/utils/constants";
-import { createAsyncHandler, debounce, rendererLogger, waitForPaint } from "@/utils/helpers";
+import {
+  closeOtherDialogs,
+  createAsyncHandler,
+  debounce,
+  rendererLogger,
+  waitForPaint,
+} from "@/utils/helpers";
 import { useDialog } from "@/utils/registry";
 import type { QuickSwitchDisplayBadge } from "@/utils/types";
 import { type SearchQuery } from "@shared/schemas/note-schema";
 import { APP_EVENTS } from "@shared/shared-constants";
 import type { Editor } from "@tiptap/core";
 
-export type QuickSwitchState = {
+export interface QuickSwitchState {
   activeIndex: number;
   currentDisplayNotes: readonly QuickSwitchDisplayBadge[];
   lastQuery: SearchQuery;
-};
+}
 
 function initQuickSwitcher(editor: Editor) {
   function createInitialQuickSwitchState(): QuickSwitchState {
@@ -46,9 +52,6 @@ function initQuickSwitcher(editor: Editor) {
     const { activeId, isDirty } = stateStore.getState();
     if (activeId && isDirty) await waitForFlush(activeId);
     if (switchDialog.open) {
-      filterTitles.invalidate();
-      resetQuickSwitchState();
-      switchListSearchInput.value = "";
       switchDialog.close();
       return;
     }
@@ -57,6 +60,7 @@ function initQuickSwitcher(editor: Editor) {
     const defaults = await computeDisplayNotes();
     setDisplay(defaults, qsState);
     if (editor.isFocused) editor.commands.blur();
+    await closeOtherDialogs(switchDialog);
     switchDialog.showModal();
     // wait for visibility transition to focus correctly
     await waitForPaint(3);
@@ -67,6 +71,12 @@ function initQuickSwitcher(editor: Editor) {
     APP_EVENTS.TOGGLE_QUICK_SWITCH,
     () => void toggleSwitcher().catch(rendererLogger.appError),
   );
+
+  const closeHandler = () => {
+    filterTitles.invalidate();
+    resetQuickSwitchState();
+    switchListSearchInput.value = "";
+  };
 
   const documentKeydownHandler = (event: KeyboardEvent) => {
     const isEscape = switchDialog.open && event.key === "Escape";
@@ -96,6 +106,7 @@ function initQuickSwitcher(editor: Editor) {
     void filterTitles(value, qsState).catch(rendererLogger.devLog);
   }, DEBOUNCE_MS.very_fast);
 
+  switchDialog.addEventListener("close", closeHandler);
   switchListSearchInput.addEventListener("input", debouncedTitleFilter);
   document.addEventListener("keydown", listKeydownHandler);
   switchListEl.addEventListener("click", listClickHandler);
@@ -103,6 +114,7 @@ function initQuickSwitcher(editor: Editor) {
 
   return function unsubscribe() {
     unsubAppEvents();
+    switchDialog.removeEventListener("close", closeHandler);
     switchListSearchInput.removeEventListener("input", debouncedTitleFilter);
     switchListEl.removeEventListener("click", listClickHandler);
     document.removeEventListener("keydown", listKeydownHandler);

@@ -9,9 +9,9 @@ const KEY_MAP = {
   '"': '"',
 } as const;
 
-const CLOSERS = Object.keys(KEY_MAP);
+const CLOSERS: readonly string[] = Object.values(KEY_MAP);
 
-const isOpener = (key: string): key is keyof typeof KEY_MAP => key in KEY_MAP;
+const isOpener = (key: string): key is keyof typeof KEY_MAP => Object.hasOwn(KEY_MAP, key);
 
 export const CodeblockHandler = Extension.create({
   name: "codeblockHandler",
@@ -29,7 +29,9 @@ export const CodeblockHandler = Extension.create({
           const closeChar = opener ? KEY_MAP[opener] : "";
           if (empty && isCloser && charAfter === key) {
             if (dispatch) {
-              tr.setSelection(TextSelection.create(tr.doc, from + 1));
+              tr.setSelection(
+                TextSelection.create(tr.doc, Math.min(from + 1, state.doc.content.size)),
+              );
             }
             return true;
           }

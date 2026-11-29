@@ -12,9 +12,11 @@ import DOMPurify from "dompurify";
 
 type Mermaid = typeof import("mermaid").default;
 
+type ResolvedAppTheme = Exclude<Theme, "system">;
+
 interface MermaidState {
   modulePromise: Promise<Mermaid> | undefined;
-  activeTheme: Omit<Theme, "system"> | undefined;
+  activeTheme: ResolvedAppTheme | undefined;
   observer: MutationObserver | undefined;
   themeListeners: Set<() => void>;
 }
@@ -31,10 +33,10 @@ export interface NodeViewState {
   isEditing: boolean;
   currentIcon: keyof typeof APP_ICONS | undefined;
   lastRenderedCode: string | undefined;
-  lastRenderedTheme: Omit<Theme, "system"> | undefined;
+  lastRenderedTheme: ResolvedAppTheme | undefined;
 }
 
-const readMermaidThemeVariables = (theme: Omit<Theme, "system">) => {
+const readMermaidThemeVariables = (theme: ResolvedAppTheme) => {
   const styles = getComputedStyle(document.documentElement);
   const cssVar = (name: string) => styles.getPropertyValue(name).trim();
   const isDark = theme.startsWith("dark");
@@ -87,7 +89,7 @@ function subscribeTheme(cb: () => void) {
 
 const VALID_THEMES = Object.keys(THEME_MAP).filter((t) => t !== "system");
 
-const isValidTheme = (raw: unknown): raw is Omit<Theme, "system"> =>
+const isValidTheme = (raw: unknown): raw is ResolvedAppTheme =>
   typeof raw === "string" && VALID_THEMES.includes(raw);
 
 function getTheme() {
@@ -182,7 +184,7 @@ export const MermaidBlock = CodeBlockLowlight.extend({
         if (typeof pos !== "number") return;
         const { from, to } = editor.state.selection;
         const end = pos + nvState.currentNode.nodeSize;
-        const isInside = from >= pos && to <= end;
+        const isInside = editor.isFocused && from >= pos && to <= end;
         if (nvState.isEditing !== isInside) {
           nvState.isEditing = isInside;
           updateVisibility();
@@ -196,6 +198,8 @@ export const MermaidBlock = CodeBlockLowlight.extend({
         }
       };
       editor.on("selectionUpdate", syncEditingWithSelection);
+      editor.on("focus", syncEditingWithSelection);
+      editor.on("blur", syncEditingWithSelection);
       const selectionHandler = () => {
         const pos = getPos();
         if (typeof pos !== "number") return;
@@ -208,7 +212,7 @@ export const MermaidBlock = CodeBlockLowlight.extend({
       preview.addEventListener("click", selectionHandler);
       const updateVisibility = () => {
         const { currentNode, isEditing } = nvState;
-        const isMermaid = currentNode.attrs["language"] === "mermaid";
+        const isMermaid = isMermaidBlock(currentNode);
         const hasCode = currentNode.textContent.trim() !== "";
         const showCode = !isMermaid || isEditing || !hasCode;
         dom.classList.toggle("is-mermaid", isMermaid);
@@ -232,19 +236,19 @@ export const MermaidBlock = CodeBlockLowlight.extend({
         renderIcons(toggleBtn);
       };
       const showPreview = () => {
-        const isMermaid = nvState.currentNode.attrs["language"] === "mermaid";
-        const resolved = getTheme();
+        debouncedShowPreview.cancel();
         const code = nvState.currentNode.textContent.trim();
+        if (!isMermaidBlock(nvState.currentNode) || !code) {
+          resetView();
+          return;
+        }
+        const resolved = getTheme();
         if (
           code === nvState.lastRenderedCode &&
           resolved === nvState.lastRenderedTheme &&
           preview.querySelector<SVGElement>("svg")
         ) {
           rendererLogger.devLog("[Mermaid-Block]: Prevented unnecessary re-render");
-          return;
-        }
-        if (!isMermaid || !code) {
-          resetView();
           return;
         }
         void guardedRender(code).catch(rendererLogger.appError);
@@ -260,11 +264,16 @@ export const MermaidBlock = CodeBlockLowlight.extend({
           if (isStale()) return;
           const sanitized = DOMPurify.sanitize(svg, MERMAID_DOMPURIFY_CONFIG);
           preview.innerHTML = sanitized;
+          toggleBtn.disabled = false;
           nvState.lastRenderedCode = code;
-          const lastTheme = getTheme();
-          nvState.lastRenderedTheme = lastTheme;
+          nvState.lastRenderedTheme = getTheme();
         } catch (error) {
+          document.getElementById(`d${id}`)?.remove();
+          document.getElementById(id)?.remove();
           if (isStale()) return;
+          toggleBtn.disabled = true;
+          nvState.lastRenderedCode = undefined;
+          nvState.lastRenderedTheme = undefined;
           const errEl = document.createElement("span");
           errEl.className = "mermaid-block-error";
           errEl.textContent = "Invalid Syntax";
@@ -290,9 +299,8 @@ export const MermaidBlock = CodeBlockLowlight.extend({
             return false;
           }
           nvState.currentNode = updated;
-          const isMermaid = updated.attrs["language"] === "mermaid";
           updateVisibility();
-          if (!isMermaid) {
+          if (!isMermaidBlock(updated)) {
             resetView();
             return true;
           }
@@ -313,6 +321,8 @@ export const MermaidBlock = CodeBlockLowlight.extend({
         },
         destroy() {
           editor.off("selectionUpdate", syncEditingWithSelection);
+          editor.off("focus", syncEditingWithSelection);
+          editor.off("blur", syncEditingWithSelection);
           guardedRender.invalidate();
           debouncedShowPreview.cancel();
           preview.classList.remove("is-loading");

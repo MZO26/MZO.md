@@ -7,8 +7,8 @@ import { TOOLBAR_ACTIONS } from "@/components/toolbar/toolbar-actions";
 import { buttonMap, updateActiveStates } from "@/components/toolbar/toolbar-factory";
 import { setFocusMode, setToolbarCollapsed } from "@/settings/setting-actions";
 import { localStore, noteStore, settingsStore, shallowEq, stateStore } from "@/state/state";
-import { rendererLogger } from "@/utils/helpers";
-import { useCore, useDialog } from "@/utils/registry";
+import { closeOtherDialogs, rendererLogger } from "@/utils/helpers";
+import { useCore } from "@/utils/registry";
 import { setActiveItem } from "@/utils/ui";
 
 function initSubscriptions(sidebar: HTMLDivElement) {
@@ -16,11 +16,7 @@ function initSubscriptions(sidebar: HTMLDivElement) {
     (state) => state.activeId,
     (activeId) => {
       handleEditorEmptyState(activeId);
-      const { mathDialog } = useDialog("mathDialog");
-      if (mathDialog.open) {
-        mathDialog.returnValue = "cancel";
-        mathDialog.close();
-      }
+      void closeOtherDialogs().catch(() => {});
       if (!activeId) return;
       const noteElement = sidebar.querySelector<HTMLDivElement>(
         `.note-item[data-id="${CSS.escape(activeId)}"]`,
