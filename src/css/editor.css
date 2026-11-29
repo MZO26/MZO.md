@@ -867,6 +867,6 @@
   }
 }
 
-.ProseMirror .mermaid-block-preview svg {
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview svg {
   animation: mermaid-reveal 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }

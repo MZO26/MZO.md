@@ -1,6 +1,11 @@
 import { openLightbox } from "@/extensions/editor-handler/lightbox";
 import { resolveTheme } from "@/settings/setting-actions";
-import { DEBOUNCE_MS, MERMAID_DOMPURIFY_CONFIG, THEME_MAP } from "@/utils/constants";
+import {
+  BASE_MERMAID_CONFIG,
+  DEBOUNCE_MS,
+  MERMAID_DOMPURIFY_CONFIG,
+  THEME_MAP,
+} from "@/utils/constants";
 import { debounce, rendererLogger, withLatestGuard } from "@/utils/helpers";
 import { type APP_ICONS, renderIcons } from "@/utils/icons";
 import type { Theme } from "@shared/schemas/store-schema";
@@ -36,7 +41,7 @@ export interface NodeViewState {
   lastRenderedTheme: ResolvedAppTheme | undefined;
 }
 
-const readMermaidThemeVariables = (theme: ResolvedAppTheme) => {
+export const readMermaidThemeVariables = (theme: ResolvedAppTheme) => {
   const styles = getComputedStyle(document.documentElement);
   const cssVar = (name: string) => styles.getPropertyValue(name).trim();
   const isDark = theme.startsWith("dark");
@@ -92,13 +97,13 @@ const VALID_THEMES = Object.keys(THEME_MAP).filter((t) => t !== "system");
 const isValidTheme = (raw: unknown): raw is ResolvedAppTheme =>
   typeof raw === "string" && VALID_THEMES.includes(raw);
 
-function getTheme() {
+export function getTheme() {
   const raw = document.documentElement.dataset["theme"];
   const resolved = !raw || raw === "system" ? resolveTheme("system") : raw;
   return isValidTheme(resolved) ? resolved : undefined;
 }
 
-async function getMermaid(): Promise<Mermaid> {
+export async function getMermaid(): Promise<Mermaid> {
   if (!MermaidState.modulePromise) {
     MermaidState.modulePromise = import("mermaid")
       .then((m) => m.default)
@@ -115,9 +120,7 @@ async function getMermaid(): Promise<Mermaid> {
   if (resolved && MermaidState.activeTheme !== resolved) {
     rendererLogger.devLog("[getMermaid]: Re-Initialising mermaid with new theme");
     mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: "strict",
-      theme: "base",
+      ...BASE_MERMAID_CONFIG,
       themeVariables: readMermaidThemeVariables(resolved),
       htmlLabels: false,
     });

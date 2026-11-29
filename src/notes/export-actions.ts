@@ -1,8 +1,22 @@
 import { getNoteById } from "@/api/api";
-import { getCachedEditorExtensions } from "@/components/editor/editor-actions";
-import { DOMPURIFY_CONFIG, NODE_BASELINE } from "@/utils/constants";
+import {
+  getCachedEditorExtensions,
+  getDomParser,
+  getMarkdownManager,
+} from "@/components/editor/editor-actions";
+import {
+  getMermaid,
+  getTheme,
+  readMermaidThemeVariables,
+} from "@/extensions/overrides/codeblock/mermaid";
+import {
+  BASE_MERMAID_CONFIG,
+  DOMPURIFY_CONFIG,
+  LIGHT_PRINT_VARIABLES,
+  MERMAID_DOMPURIFY_CONFIG,
+  NODE_BASELINE,
+} from "@/utils/constants";
 import { rendererLogger } from "@/utils/helpers";
-import { useCore } from "@/utils/registry";
 import { AppErrorCode } from "@shared/errors";
 import type { Id, Note } from "@shared/schemas/note-schema";
 import type { ExportRequest } from "@shared/schemas/request-schema";
@@ -49,50 +63,54 @@ function shouldUseLandscape(note: Readonly<Note>, html: string): boolean {
 
 function createNoteExporter(
   extension: ExportRequest["extension"],
-): (note: Readonly<Note>) => ExportRequest {
+): (note: Readonly<Note>) => Promise<ExportRequest> {
   switch (extension) {
     case "json":
-      return (note) => buildRequest(note, "json", JSON.stringify(note.content, null, 2));
-
+      return (note) =>
+        Promise.try(() => buildRequest(note, "json", JSON.stringify(note.content, null, 2)));
     case "txt":
-      return (note) => buildRequest(note, "txt", note.plain_text);
-
+      return (note) => Promise.try(() => buildRequest(note, "txt", note.plain_text));
     case "html": {
       const exts = getCachedEditorExtensions();
-      return (note) => {
+      return async (note) => {
         const html = DOMPurify.sanitize(generateHTML(note.content, exts), DOMPURIFY_CONFIG);
-        return buildRequest(note, "html", html);
+        const rendered = await renderMermaidSafely(html);
+        return buildRequest(note, "html", rendered);
       };
     }
-
     case "pdf": {
       const exts = getCachedEditorExtensions();
-      return (note) => {
+      return async (note) => {
         const rawHtml = generateHTML(note.content, exts);
         const landscape = shouldUseLandscape(note, rawHtml);
         const html = DOMPurify.sanitize(rawHtml, DOMPURIFY_CONFIG);
-        return buildRequest(note, "pdf", html, { landscape });
+        const rendered = await renderMermaidSafely(html);
+        return buildRequest(note, "pdf", rendered, { landscape });
       };
     }
-
     case "md": {
-      const { editor } = useCore("editor");
-      return (note) => buildRequest(note, "md", editor.markdown?.serialize(note.content) ?? "");
+      return (note) =>
+        Promise.try(() =>
+          buildRequest(note, "md", getMarkdownManager().serialize(note.content) ?? ""),
+        );
     }
-
     default:
       extension satisfies never;
       throw new Error(`Unsupported export format: ${String(extension)}`);
   }
 }
 
-function getBatchExportContent(
+async function getBatchExportContent(
   notes: readonly Note[],
   extension: ExportRequest["extension"],
-): Result<ExportRequest[]> {
+): Promise<Result<ExportRequest[]>> {
   try {
     const toRequest = createNoteExporter(extension);
-    return { success: true, data: notes.map(toRequest) };
+    const data: ExportRequest[] = [];
+    for (const note of notes) {
+      data.push(await toRequest(note));
+    }
+    return { success: true, data };
   } catch (error) {
     rendererLogger.appError(
       `[getBatchExportContent]: Failed batch export for ${extension.toUpperCase()}:`,
@@ -112,7 +130,7 @@ async function getExportContent(
   }
   try {
     const toRequest = createNoteExporter(extension);
-    return { success: true, data: toRequest(result.data) };
+    return { success: true, data: await toRequest(result.data) };
   } catch (error) {
     rendererLogger.appError(
       `[getExportContent]: Failed export for ${extension.toUpperCase()}:`,
@@ -122,8 +140,58 @@ async function getExportContent(
   }
 }
 
+async function renderMermaidSafely(content: string) {
+  try {
+    return await renderMermaidInHtml(content);
+  } catch (error) {
+    rendererLogger.appError("[renderMermaidSafely]: Fallback to raw HTML", error);
+    return content;
+  }
+}
+
+async function renderMermaidInHtml(content: string) {
+  const doc = getDomParser().parseFromString(content, "text/html");
+  const blocks = doc.querySelectorAll("pre > code.language-mermaid");
+  if (blocks.length === 0) return content;
+  const mermaid = await getMermaid();
+  const resolved = getTheme();
+  mermaid.initialize({
+    ...BASE_MERMAID_CONFIG,
+    themeVariables: LIGHT_PRINT_VARIABLES,
+    htmlLabels: false,
+  });
+  try {
+    for (const code of blocks) {
+      const pre = code.parentElement;
+      const source = code.textContent?.trim();
+      if (!pre || !source) continue;
+      const id = `mermaid-export-${crypto.randomUUID()}`;
+      try {
+        const { svg } = await mermaid.render(id, source);
+        const wrapper = doc.createElement("div");
+        wrapper.className = "mermaid-export";
+        wrapper.innerHTML = DOMPurify.sanitize(svg, MERMAID_DOMPURIFY_CONFIG);
+        pre.replaceWith(wrapper);
+      } catch (error) {
+        document.getElementById(id)?.remove();
+        document.getElementById(`d${id}`)?.remove();
+        rendererLogger.appError("[renderMermaidInHtml]: Failed to render block", error);
+      }
+    }
+    return doc.body.innerHTML;
+  } finally {
+    if (resolved) {
+      mermaid.initialize({
+        ...BASE_MERMAID_CONFIG,
+        themeVariables: readMermaidThemeVariables(resolved),
+        htmlLabels: true,
+      });
+    }
+  }
+}
+
 function needsLandscape(content: string): boolean {
-  const dom = new DOMParser().parseFromString(content, "text/html");
+  const dom = getDomParser().parseFromString(content, "text/html");
   for (const table of dom.querySelectorAll<HTMLTableElement>("table")) {
     const firstRow = table.querySelector<HTMLTableRowElement>("tr");
     if (!firstRow) continue;
@@ -136,4 +204,4 @@ function needsLandscape(content: string): boolean {
   return false;
 }
 
-export { getBatchExportContent, getExportContent };
+export { getBatchExportContent, getExportContent, renderMermaidInHtml };

@@ -195,7 +195,7 @@ async function backupFiles(format: ExportFormat) {
     );
     return;
   }
-  const exportContent = getBatchExportContent(exportResult.data, format);
+  const exportContent = await getBatchExportContent(exportResult.data, format);
   if (!exportContent.success) {
     rendererLogger.appError(
       "[backupFiles -> getBatchExportContent]: Failed to get export format",

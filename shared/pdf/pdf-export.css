@@ -322,6 +322,85 @@
   background: transparent;
 }
 
+.ProseMirror .mermaid-block {
+  margin: 1.25em 0;
+  padding: 0;
+  border-radius: 0;
+}
+
+.ProseMirror .mermaid-block.is-mermaid {
+  border: 1px solid #dddddd;
+  border-radius: 3px;
+  background: #ffffff;
+  overflow: hidden;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.ProseMirror .mermaid-block .mermaid-block-toggle {
+  display: none !important;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+  padding: 1em 0.75em;
+  overflow: visible;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  animation: none !important;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-code {
+  margin: 0;
+  padding: 0.6em 0.85em;
+  border-top: 1px solid #eeeeee;
+  background: #f9f9f9;
+  color: #555555;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    monospace;
+  font-size: 8pt;
+  line-height: 1.55;
+  tab-size: 2;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-code code {
+  padding: 0;
+  border: none;
+  background: none !important;
+  color: inherit;
+  font: inherit;
+}
+
+.ProseMirror .mermaid-block.is-mermaid .mermaid-block-error {
+  color: #999999;
+  font-size: 8.5pt;
+  font-style: italic;
+  padding: 0.5em 0.85em;
+}
+
+.ProseMirror .mermaid-block.selection-highlight {
+  background: transparent;
+  border-radius: 0;
+}
+
+.ProseMirror .mermaid-block [hidden] {
+  display: none !important;
+}
+
 @media print {
   @page {
     margin: 2.5cm 2cm 2.5cm 2cm;
@@ -382,5 +461,15 @@
 
   .ProseMirror thead {
     display: table-header-group;
+  }
+
+  .ProseMirror .mermaid-block.is-mermaid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: auto;
+  }
+
+  .ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview svg {
+    max-height: 18cm;
   }
 }

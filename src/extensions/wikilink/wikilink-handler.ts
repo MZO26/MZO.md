@@ -204,7 +204,7 @@ function resolveDocLinks(editor: Editor) {
     const wikilinkType = state.schema.nodes["wikilink"];
     if (!wikilinkType) return false;
     let modified = false as boolean;
-    editor.state.doc.descendants((node, pos) => {
+    state.doc.descendants((node, pos) => {
       if (node.type.spec.code) return false;
       if (node.type !== wikilinkType) return true;
       if (node.marks.some((mark) => mark.type.spec.code)) return false;

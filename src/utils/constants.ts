@@ -128,6 +128,37 @@ const MERMAID_DOMPURIFY_CONFIG = {
   FORBID_TAGS: ["form"],
 };
 
+const BASE_MERMAID_CONFIG = {
+  startOnLoad: false,
+  securityLevel: "strict",
+  theme: "base",
+} as const;
+
+const LIGHT_PRINT_VARIABLES = {
+  darkMode: false,
+  background: "#ffffff",
+  primaryColor: "#f0f0f0",
+  secondaryColor: "#f5f5f5",
+  tertiaryColor: "rgba(0, 0, 0, 0.03)",
+  mainBkg: "#f0f0f0",
+  clusterBkg: "rgba(0, 0, 0, 0.02)",
+  edgeLabelBackground: "#ffffff",
+  primaryTextColor: "#1a1a1a",
+  secondaryTextColor: "#1a1a1a",
+  tertiaryTextColor: "#333333",
+  textColor: "#1a1a1a",
+  noteTextColor: "#333333",
+  primaryBorderColor: "#bbbbbb",
+  secondaryBorderColor: "#bbbbbb",
+  tertiaryBorderColor: "#dddddd",
+  nodeBorder: "#bbbbbb",
+  clusterBorder: "#dddddd",
+  noteBorderColor: "#cccccc",
+  lineColor: "#555555",
+  noteBkgColor: "#f5f5f5",
+  fontFamily: "inherit",
+} as const;
+
 const KATEX_MACROS = {
   "\\R": "\\mathbb{R}",
   "\\N": "\\mathbb{N}",
@@ -189,9 +220,9 @@ const EDITOR_WIDTH = ["comfortable", "normal", "wide"] as const;
 const NOTE_SECTION = ["search", "recent", "backlink", "outgoing", "related"] as const;
 
 export {
-  MERMAID_DOMPURIFY_CONFIG,
   ALLOWED_TYPES,
   BACKUP_LABELS,
+  BASE_MERMAID_CONFIG,
   CALLOUT_LABELS,
   CODE_THEME_MAP,
   DEBOUNCE_MS,
@@ -201,11 +232,13 @@ export {
   EXPORT_LABELS,
   IMAGE_MAX_WIDTH,
   IMAGE_QUALITY,
+  LIGHT_PRINT_VARIABLES,
   MAX_DROP_LENGTH,
   MAX_DROP_PASTE_CHARACTERS,
   MAX_FILE_DROPS,
   MAX_SIZE,
   MAX_WORKER_TIMEOUT_MS,
+  MERMAID_DOMPURIFY_CONFIG,
   MIME_TO_EXT,
   MOVEABLE_BLOCKS,
   MOVEABLE_CONTAINERS,

@@ -26,8 +26,17 @@ import StarterKit from "@tiptap/starter-kit";
 // actions that don't require dom
 // (have to be compatible with worker)
 
-let editorExtensions: ReturnType<typeof getRequestExtensions> | undefined;
-let markdownManager: MarkdownManager | undefined;
+interface RequestState {
+  editorExtensions: ReturnType<typeof getRequestExtensions> | undefined;
+  markdownManager: MarkdownManager | undefined;
+  domParser: DOMParser | undefined;
+}
+
+const RequestState: RequestState = {
+  editorExtensions: undefined,
+  markdownManager: undefined,
+  domParser: undefined,
+};
 
 function recreateEditorState(editor: Editor, doc: JSONContent) {
   const newDoc = createDocument(doc, editor.schema, editor.options.parseOptions, {
@@ -44,11 +53,13 @@ function recreateEditorState(editor: Editor, doc: JSONContent) {
 }
 
 function getCachedEditorExtensions() {
-  return (editorExtensions ??= getRequestExtensions());
+  return (RequestState.editorExtensions ??= getRequestExtensions());
 }
 
+const getDomParser = (): DOMParser => (RequestState.domParser ??= new DOMParser());
+
 function getMarkdownManager() {
-  return (markdownManager ??= new MarkdownManager({
+  return (RequestState.markdownManager ??= new MarkdownManager({
     extensions: getCachedEditorExtensions(),
   }));
 }
@@ -315,6 +326,7 @@ const blockPatterns = [
 export {
   ensureEditorDoc,
   getCachedEditorExtensions,
+  getDomParser,
   getEditorPos,
   getHTMLContentBetween,
   getMarkdownContentBetween,

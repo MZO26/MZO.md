@@ -168,7 +168,7 @@ async function exportSelection(selectedIds: Id[], extension: ExportRequest["exte
     );
     return;
   }
-  const exportContent = getBatchExportContent(exportResult.data, extension);
+  const exportContent = await getBatchExportContent(exportResult.data, extension);
   if (!exportContent.success) {
     rendererLogger.appError(
       "[exportSelection -> getBatchExportContent]: Failed to get export format",
