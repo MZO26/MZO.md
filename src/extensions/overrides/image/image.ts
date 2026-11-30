@@ -1,9 +1,18 @@
 import { imageWriteMany } from "@/api/api";
+import { getDomParser } from "@/components/editor/editor-actions";
 import { ALLOWED_TYPES, MAX_SIZE, MIME_TO_EXT } from "@/utils/constants";
 import { rendererLogger } from "@/utils/helpers";
 import { compressImageInWorker } from "@/utils/workers/worker-init";
 import type { ImagePayload } from "@shared/schemas/image-schema";
 import type { Editor, JSONContent } from "@tiptap/core";
+
+function stripRemoteImages(html: string): string {
+  const doc = getDomParser().parseFromString(html, "text/html");
+  for (const img of doc.querySelectorAll("img")) {
+    if (/^https?:\/\//i.test(img.getAttribute("src") ?? "")) img.remove();
+  }
+  return doc.body.innerHTML;
+}
 
 async function processAndInsertImages(files: File[], editor: Editor, dropPos: number) {
   const validFiles = files.filter(
@@ -82,4 +91,4 @@ function promptImageUpload(editor: Editor) {
   input.click();
 }
 
-export { processAndInsertImages, promptImageUpload };
+export { processAndInsertImages, promptImageUpload, stripRemoteImages };

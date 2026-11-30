@@ -9,18 +9,6 @@ import type {
 } from "@shared/shared-constants";
 import type { Editor } from "@tiptap/core";
 
-type TitleBarOverlayOptions = {
-  color: string;
-  symbolColor: string;
-  height: number;
-  focus?: boolean;
-};
-
-type NativeWindowColors = {
-  backgroundColor: string;
-  overlayOptions: TitleBarOverlayOptions;
-};
-
 type ResolvedTheme = Extract<Theme, "light" | "dark">;
 
 type TableAction = ValueOf<typeof TABLE_ACTIONS>;
@@ -69,7 +57,6 @@ export type {
   EditorCommands,
   ImportExtension,
   ImportStats,
-  NativeWindowColors,
   PDFAssets,
   ResolvedTheme,
   Result,

@@ -24,13 +24,15 @@ interface MermaidState {
   activeTheme: ResolvedAppTheme | undefined;
   observer: MutationObserver | undefined;
   themeListeners: Set<() => void>;
+  docSearchActive: boolean;
 }
 
-const MermaidState: MermaidState = {
+export const MermaidState: MermaidState = {
   modulePromise: undefined,
   activeTheme: undefined,
   observer: undefined,
   themeListeners: new Set<() => void>(),
+  docSearchActive: false,
 };
 
 export interface NodeViewState {
@@ -217,7 +219,7 @@ export const MermaidBlock = CodeBlockLowlight.extend({
         const { currentNode, isEditing } = nvState;
         const isMermaid = isMermaidBlock(currentNode);
         const hasCode = currentNode.textContent.trim() !== "";
-        const showCode = !isMermaid || isEditing || !hasCode;
+        const showCode = !isMermaid || isEditing || !hasCode || MermaidState.docSearchActive;
         dom.classList.toggle("is-mermaid", isMermaid);
         setHidden(pre, !showCode);
         setHidden(preview, showCode);
@@ -256,7 +258,7 @@ export const MermaidBlock = CodeBlockLowlight.extend({
         }
         void guardedRender(code).catch(rendererLogger.appError);
       };
-      const debouncedShowPreview = debounce(showPreview, DEBOUNCE_MS.fast);
+      const debouncedShowPreview = debounce(showPreview, DEBOUNCE_MS.normal);
       const guardedRender = withLatestGuard(async (isStale, code: string) => {
         const id = `mermaid-${crypto.randomUUID()}`;
         preview.classList.add("is-loading");

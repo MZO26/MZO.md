@@ -1,8 +1,19 @@
 import { IPC_CHANNELS } from "@electron/ipc/ipc-channels";
 import { getMainWindow } from "@electron/main";
 import type { AppSettings, Theme } from "@shared/schemas/store-schema";
-import type { NativeWindowColors } from "@shared/shared-types";
 import { BrowserWindow, nativeTheme } from "electron";
+
+type TitleBarOverlayOptions = {
+  color: string;
+  symbolColor: string;
+  height: number;
+  focus?: boolean;
+};
+
+type NativeWindowColors = {
+  backgroundColor: string;
+  overlayOptions: TitleBarOverlayOptions;
+};
 
 function getTitleBarOverlay(
   themeName: Exclude<Theme, "system">,

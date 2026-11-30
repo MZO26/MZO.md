@@ -1,4 +1,4 @@
-import { isMermaidBlock } from "@/extensions/overrides/codeblock/mermaid";
+import { isMermaidBlock, MermaidState } from "@/extensions/overrides/codeblock/mermaid";
 import { MAX_SEARCH_LENGTH } from "@shared/shared-constants";
 import { Extension, type CommandProps } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -109,7 +109,7 @@ const getMatchesAndDecorations = (
   const results: DocSearchRange[] = [];
   const { wikilink, noteTag } = state.schema.nodes;
   state.doc.descendants((node, pos) => {
-    if (isMermaidBlock(node)) return false;
+    // if (isMermaidBlock(node)) return false;
     if (node.type.name === wikilink?.name || node.type.name === noteTag?.name) {
       const rawText = String(node.attrs["title"] ?? node.attrs["id"] ?? "");
       if (!rawText) return false;
@@ -159,6 +159,13 @@ const scrollMatchIntoView = (editor: CommandProps["editor"], pos: number) => {
       const containerCenter = containerRect.top + containerRect.height / 2;
       scrollContainer.scrollTop += matchCenter - containerCenter;
     }
+    const $pos = editor.state.doc.resolve(pos);
+    // check resolved pos to get mermaid block matching
+    // and not text-node
+    if (isMermaidBlock($pos.parent)) {
+      MermaidState.docSearchActive = true;
+      editor.chain().focus().setTextSelection(pos).run();
+    }
   });
 };
 
@@ -207,6 +214,7 @@ export const DocSearch = Extension.create<DocSearchOptions, DocSearchStorage>({
             storage.results = [];
             storage.activeIndex = -1;
             tr.setMeta("docSearchRefresh", "clear").setMeta("addToHistory", false);
+            MermaidState.docSearchActive = false;
           }
           return true;
         },

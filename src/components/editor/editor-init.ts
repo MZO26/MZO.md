@@ -30,6 +30,7 @@ import { CodeblockHandler } from "@/extensions/overrides/codeblock/codeblock-han
 import { lowlight } from "@/extensions/overrides/codeblock/lowlight";
 import { MermaidBlock } from "@/extensions/overrides/codeblock/mermaid";
 import { CustomHeading, TitleEnforcer } from "@/extensions/overrides/headings";
+import { stripRemoteImages } from "@/extensions/overrides/image/image";
 import { LinkWithTitle } from "@/extensions/overrides/link";
 import { CustomBlockMath, CustomInlineMath } from "@/extensions/overrides/mathematics/mathematics";
 import { handleMathClick } from "@/extensions/overrides/mathematics/mathematics-dialog";
@@ -68,6 +69,7 @@ function initEditor(settings: Partial<Readonly<AppSettings>>): Editor {
     element: editorWrapper,
     extensions: getNoteEditorExtensions(),
     editorProps: {
+      transformPastedHTML: stripRemoteImages,
       attributes: {
         spellcheck: settings.spellcheck ? "true" : "false",
       },
