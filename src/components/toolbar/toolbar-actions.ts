@@ -40,10 +40,6 @@ const TOOLBAR_ACTIONS = {
     action: "editor:highlight",
     icon: "Highlighter",
   },
-  MATH_INLINE: {
-    action: "editor:math-inline",
-    icon: "Sigma",
-  },
   DIVIDER2: { type: "divider" },
   HEADING1: {
     action: "editor:heading1",
@@ -82,10 +78,6 @@ const TOOLBAR_ACTIONS = {
   CODE_BLOCK: {
     action: "editor:code-block",
     icon: "CodeXml",
-  },
-  MATH_BLOCK: {
-    action: "editor:math-block",
-    icon: "SquareSigma",
   },
   HORIZONTAL_RULE: {
     action: "editor:horizontal-rule",

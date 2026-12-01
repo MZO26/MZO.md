@@ -6,20 +6,21 @@ import { CodeblockHandler } from "@/extensions/overrides/codeblock/codeblock-han
 import { lowlight } from "@/extensions/overrides/codeblock/lowlight";
 import { CustomHeading, TitleEnforcer } from "@/extensions/overrides/headings";
 import { LinkWithTitle } from "@/extensions/overrides/link";
-import { CustomBlockMath, CustomInlineMath } from "@/extensions/overrides/mathematics/mathematics";
 import { CustomUnderline } from "@/extensions/overrides/underline";
+import { Subscript, Superscript } from "@/extensions/subscript-superscript";
 import { NoteTag } from "@/extensions/tag/tag";
 import { WikiLink } from "@/extensions/wikilink/wikilinks";
 import { localStore } from "@/state/state";
 import { clearAllMemoizedCaches, rendererLogger } from "@/utils/helpers";
 import type { Id } from "@shared/schemas/note-schema";
 import { ALLOWED_PROTOCOLS } from "@shared/shared-constants";
-import { createDocument, getHTMLFromFragment, type Editor, type JSONContent } from "@tiptap/core";
+import { getHTMLFromFragment, type Editor, type JSONContent } from "@tiptap/core";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import Image from "@tiptap/extension-image";
 import { ListKit } from "@tiptap/extension-list";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { Markdown, MarkdownManager } from "@tiptap/markdown";
+import type { Node as PMNode, Schema } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 
@@ -39,12 +40,19 @@ const RequestState: RequestState = {
 };
 
 function recreateEditorState(editor: Editor, doc: JSONContent) {
-  const newDoc = createDocument(doc, editor.schema, editor.options.parseOptions, {
-    errorOnInvalidContent: false,
-  });
+  const { schema } = editor;
+  let pmDoc = tryParse(doc, schema);
+  if (!pmDoc) {
+    pmDoc = tryParse(sanitizeContent(doc, schema), schema);
+    rendererLogger.appError(
+      `[recreateEditorState]: Invalid content, ${pmDoc ? "loaded sanitized" : "could not load"}.`,
+      doc,
+    );
+  }
+  if (!pmDoc) throw new Error("Note content does not match the editor schema");
   const newState = EditorState.create({
-    schema: editor.schema,
-    doc: newDoc,
+    schema,
+    doc: pmDoc,
     plugins: editor.state.plugins,
   });
   editor.view.updateState(newState);
@@ -100,6 +108,8 @@ function getRequestExtensions() {
     CustomHeading.configure({
       levels: [1, 2, 3, 4, 5, 6],
     }),
+    Subscript,
+    Superscript,
     StarterKit.configure({
       codeBlock: false,
       heading: false,
@@ -147,8 +157,6 @@ function getRequestExtensions() {
       },
     }),
     CodeblockHandler,
-    CustomInlineMath,
-    CustomBlockMath,
     CustomBlockquote,
     TitleEnforcer,
     Callout,
@@ -267,6 +275,45 @@ function ensureEditorDoc(input: unknown): JSONContent | undefined {
   return undefined;
 }
 
+function tryParse(doc: JSONContent | null, schema: Schema): PMNode | null {
+  if (!doc) return null;
+  try {
+    const node = schema.nodeFromJSON(doc);
+    node.check();
+    return node;
+  } catch {
+    return null;
+  }
+}
+function sanitizeContent(node: JSONContent, schema: Schema, needsBlock = false) {
+  if (node.type && !Object.hasOwn(schema.nodes, node.type)) {
+    const text = extractText(node);
+    if (!text) return null;
+    return needsBlock
+      ? { type: "paragraph", content: [{ type: "text", text }] }
+      : { type: "text", text };
+  }
+  const result: JSONContent = { ...node };
+  if (node.marks) {
+    result.marks = node.marks.filter((m) => Object.hasOwn(schema.marks, m.type));
+  }
+  if (node.content) {
+    const childNeedsBlock = node.type ? !schema.nodes[node.type]?.isTextblock : false;
+    result.content = node.content.flatMap((child) => {
+      const res = sanitizeContent(child, schema, childNeedsBlock);
+      return res ? [res] : [];
+    });
+  }
+  return result;
+}
+
+function extractText(node: JSONContent): string {
+  if (typeof node.text === "string") return node.text;
+  if (node.content?.length) return node.content.map(extractText).join("");
+  const attrs = Object.entries(node.attrs ?? {}).filter(([, v]) => v != null && v !== "");
+  return attrs.length ? `[${node.type} ${JSON.stringify(Object.fromEntries(attrs))}]` : "";
+}
+
 function looksLikeMarkdown(text: string) {
   const trimmed = text.trim();
   if (!trimmed) return false;
@@ -335,5 +382,7 @@ export {
   looksLikeMarkdown,
   recreateEditorState,
   resolveMarkConflicts,
+  sanitizeContent,
   setSelection,
+  tryParse,
 };

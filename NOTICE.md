@@ -16,7 +16,6 @@ The following components are provided under the MIT License:
 - electron-vite (Copyright (c) Alex Wei)
 - electron-builder (Copyright (c) 2015, loopline-systems)
 - ProseMirror (Copyright (c) Marijn Haverbeke)
-- KaTeX (Copyright (c) Khan Academy)
 
 **MIT License Text:**
 

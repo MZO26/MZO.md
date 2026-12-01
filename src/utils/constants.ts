@@ -52,17 +52,6 @@ const CODE_THEME_MAP = {
   colorless: { dark: "colorless", light: "colorless" },
 } as const;
 
-const MOVEABLE_BLOCKS = new Set([
-  "paragraph",
-  "heading",
-  "blockquote",
-  "codeBlock",
-  "bulletList",
-  "orderedList",
-  "listItem",
-  "callout",
-]);
-
 const MOVEABLE_CONTAINERS = new Set([
   "doc",
   "bulletList",
@@ -159,34 +148,6 @@ const LIGHT_PRINT_VARIABLES = {
   fontFamily: "inherit",
 } as const;
 
-const KATEX_MACROS = {
-  "\\R": "\\mathbb{R}",
-  "\\N": "\\mathbb{N}",
-  "\\Z": "\\mathbb{Z}",
-  "\\Q": "\\mathbb{Q}",
-  "\\C": "\\mathbb{C}",
-  "\\P": "\\mathbb{P}",
-  "\\E": "\\mathbb{E}",
-  "\\Var": "\\operatorname{Var}",
-  "\\Cov": "\\operatorname{Cov}",
-  "\\Prob": "\\operatorname{P}",
-  "\\dd": "\\,\\mathrm{d}",
-  "\\dx": "\\,\\mathrm{d}x",
-  "\\dy": "\\,\\mathrm{d}y",
-  "\\dz": "\\,\\mathrm{d}z",
-  "\\abs": "\\left|#1\\right|",
-  "\\norm": "\\left\\lVert#1\\right\\rVert",
-  "\\set": "\\left\\{#1\\right\\}",
-};
-
-const SHARED_KATEX_OPTIONS = {
-  strict: "ignore" as const,
-  maxExpand: 500,
-  maxSize: 12,
-  throwOnError: false,
-  macros: { ...KATEX_MACROS },
-};
-
 const EXPORT_LABELS = {
   md: "EXPORT_MARKDOWN",
   txt: "EXPORT_TEXT",
@@ -240,12 +201,10 @@ export {
   MAX_WORKER_TIMEOUT_MS,
   MERMAID_DOMPURIFY_CONFIG,
   MIME_TO_EXT,
-  MOVEABLE_BLOCKS,
   MOVEABLE_CONTAINERS,
   NAV_KEYS,
   NODE_BASELINE,
   NOTE_SECTION,
-  SHARED_KATEX_OPTIONS,
   SIDEBAR_ALL_NOTES_LIMIT,
   THEME_MAP,
   UNTAGGED,

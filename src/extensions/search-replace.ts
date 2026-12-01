@@ -109,7 +109,6 @@ const getMatchesAndDecorations = (
   const results: DocSearchRange[] = [];
   const { wikilink, noteTag } = state.schema.nodes;
   state.doc.descendants((node, pos) => {
-    // if (isMermaidBlock(node)) return false;
     if (node.type.name === wikilink?.name || node.type.name === noteTag?.name) {
       const rawText = String(node.attrs["title"] ?? node.attrs["id"] ?? "");
       if (!rawText) return false;

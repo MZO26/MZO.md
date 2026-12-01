@@ -44,7 +44,6 @@
     background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.math-dialog,
 .quick-switch-dialog,
 .delete-dialog {
   width: 350px;
@@ -131,7 +130,6 @@
   -webkit-user-drag: none;
 }
 
-.math-dialog[open],
 .quick-switch-dialog[open],
 .delete-dialog[open],
 .lightbox[open] {
@@ -141,7 +139,6 @@
 }
 
 @starting-style {
-  .math-dialog[open],
   .quick-switch-dialog[open],
   .delete-dialog[open],
   .lightbox[open] {
@@ -152,7 +149,6 @@
 }
 
 @starting-style {
-  .math-dialog[open]::backdrop,
   .delete-dialog[open]::backdrop,
   .quick-switch-dialog[open]::backdrop,
   .lightbox[open]::backdrop {
@@ -166,7 +162,6 @@
   display: none !important;
 }
 
-.math-dialog::backdrop,
 .quick-switch-dialog::backdrop,
 .delete-dialog::backdrop,
 .lightbox::backdrop {
@@ -181,7 +176,6 @@
     overlay 0.3s allow-discrete;
 }
 
-.math-dialog[open]::backdrop,
 .delete-dialog[open]::backdrop,
 .quick-switch-dialog[open]::backdrop,
 .lightbox[open]::backdrop {
@@ -189,7 +183,6 @@
   visibility: visible;
 }
 
-.math-dialog-form,
 .delete-dialog-form,
 .quick-switch-dialog-form,
 .lightbox form {
@@ -198,7 +191,6 @@
   position: relative;
 }
 
-.math-close-btn,
 .quick-switch-close-btn,
 .delete-close-btn,
 .close-setting-modal-btn,
@@ -222,7 +214,6 @@
   right: 5px;
 }
 
-.math-close-btn,
 .delete-close-btn {
   top: 8px;
   right: 14px;
@@ -233,7 +224,6 @@
   right: 0px;
 }
 
-.math-close-btn:hover,
 .quick-switch-close-btn:hover,
 .delete-close-btn:hover {
   background: transparent;
@@ -242,14 +232,12 @@
   border: none;
 }
 
-.match-close-icon,
 .quick-switch-close-icon,
 .delete-close-icon {
   width: 18px;
   height: 18px;
 }
 
-.math-dialog-header,
 .delete-dialog-header {
   display: flex;
   width: 100%;
@@ -262,12 +250,10 @@
   border-radius: 18px 18px 0 0;
 }
 
-.delete-dialog-title,
-.math-dialog-title {
+.delete-dialog-title {
   font-weight: 700;
 }
 
-.math-dialog-content,
 .delete-dialog-content {
   display: flex;
   flex-direction: column;
@@ -284,7 +270,6 @@
   color: var(--text-muted);
 }
 
-.math-confirm-btn,
 .delete-confirm-btn {
   width: 100%;
   color: var(--text-main);
@@ -296,50 +281,6 @@
   font-weight: 600;
   font-size: 14px;
   transition: background-color 0.2s ease;
-}
-
-.math-confirm-btn:hover {
-  box-shadow: var(--shadow);
-  background-color: var(--tag-bg);
-}
-
-#math-input {
-  width: 100%;
-  flex: 1 1 auto;
-  min-height: 110px;
-  max-height: 250px;
-  padding: 10px;
-  field-sizing: content;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 1.2rem;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  background-color: var(--bg-sidebar-sections);
-  color: var(--text-main);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  outline: none;
-  resize: none;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overflow-wrap: break-word;
-  scrollbar-gutter: stable;
-  caret-color: var(--text-main);
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-#math-input:focus {
-  box-shadow: var(--shadow);
-}
-
-#math-input::-webkit-resizer {
-  display: none;
-}
-
-#math-input::-webkit-scrollbar-corner {
-  background: transparent;
 }
 
 .delete-confirm-btn:hover,

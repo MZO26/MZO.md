@@ -676,43 +676,6 @@
   user-select: none;
 }
 
-.ProseMirror .tiptap-mathematics-render {
-  cursor: pointer;
-  line-height: inherit;
-}
-
-.ProseMirror .tiptap-mathematics-render[data-type="inline-math"] {
-  display: inline-block;
-  vertical-align: middle;
-  padding: 0 2px;
-  line-height: 1;
-  color: var(--text-main);
-  transition: background-color 0.2s ease;
-}
-
-.ProseMirror .tiptap-mathematics-render[data-type="block-math"] {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: 1.5rem 0;
-  padding: 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  color: var(--text-main);
-}
-
-.ProseMirror .tiptap-mathematics-render.ProseMirror-selectednode {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
-}
-
-.ProseMirror .tiptap-mathematics-render:focus {
-  outline: none;
-  background-color: var(--selection-bg);
-}
-
 .ProseMirror .callout {
   --callout-color: var(--callout-note, 59, 130, 246);
   margin: 1rem 0;
@@ -869,4 +832,23 @@
 
 .ProseMirror .mermaid-block.is-mermaid .mermaid-block-preview svg {
   animation: mermaid-reveal 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ProseMirror sub,
+.ProseMirror sup {
+  padding: 0 0.1em;
+  font-size: 0.78em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.ProseMirror sup {
+  top: -0.45em;
+}
+
+.ProseMirror sub {
+  bottom: -0.22em;
 }

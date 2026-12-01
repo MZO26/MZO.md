@@ -7,7 +7,6 @@ import {
 import { type CalloutType } from "@/extensions/callouts";
 import { toggleSingleCodeBlock } from "@/extensions/overrides/codeblock/codeblock-handler";
 import { promptImageUpload } from "@/extensions/overrides/image/image";
-import { openMathDialog } from "@/extensions/overrides/mathematics/mathematics-dialog";
 import { keysOf } from "@/state/state";
 import { CALLOUT_LABELS } from "@/utils/constants";
 import type { Action } from "@/utils/types";
@@ -51,10 +50,15 @@ const editorCommands: Record<EditorEventStrings, EditorCommands> = {
     isActive: (editor) => editor.isActive("highlight"),
     label: "HIGHLIGHT",
   },
-  "editor:math-inline": {
-    run: toggleMathInline,
-    isActive: (editor) => editor.isActive("inlineMath"),
-    label: "MATH_INLINE",
+  "editor:subscript": {
+    run: (editor) => editor.chain().focus().toggleSubscript().run(),
+    isActive: (editor) => editor.isActive("subscript"),
+    label: "SUBSCRIPT",
+  },
+  "editor:superscript": {
+    run: (editor) => editor.chain().focus().toggleSuperscript().run(),
+    isActive: (editor) => editor.isActive("superscript"),
+    label: "SUPERSCRIPT",
   },
   "editor:heading1": {
     run: (editor) => editor.chain().focus().toggleHeading({ level: 1 }).run(),
@@ -100,11 +104,6 @@ const editorCommands: Record<EditorEventStrings, EditorCommands> = {
     run: (editor) => toggleSingleCodeBlock(editor),
     isActive: (editor) => editor.isActive("codeBlock"),
     label: "CODE_BLOCK",
-  },
-  "editor:math-block": {
-    run: toggleMathBlock,
-    isActive: (editor) => editor.isActive("blockMath"),
-    label: "MATH_BLOCK",
   },
   "editor:horizontal-rule": {
     run: (editor) => editor.chain().focus().setHorizontalRule().run(),
@@ -168,17 +167,6 @@ function getCommandState(editor: Editor, action: Action["action"]) {
   };
 }
 
-async function toggleMathInline(editor: Editor) {
-  const { from, to, empty } = editor.state.selection;
-  const selectedText = empty ? "" : editor.state.doc.textBetween(from, to, "");
-  await openMathDialog(editor, {
-    mode: "insert",
-    type: "inline",
-    initialValue: selectedText,
-  });
-  return true;
-}
-
 function setCallout(callout: CalloutType) {
   return {
     run: (editor: Editor) => {
@@ -187,15 +175,6 @@ function setCallout(callout: CalloutType) {
     isActive: (editor: Editor) => editor.isActive("callout", { type: callout }),
     label: CALLOUT_LABELS[callout],
   };
-}
-
-async function toggleMathBlock(editor: Editor) {
-  await openMathDialog(editor, {
-    mode: "insert",
-    type: "block",
-    initialValue: "",
-  });
-  return true;
 }
 
 function toggleLink(editor: Editor) {

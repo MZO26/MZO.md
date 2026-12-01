@@ -13,9 +13,6 @@ Built with Electron, TypeScript, SQLite, and TipTap / ProseMirror.
 - Export notes to Markdown, Plain Text, HTML, JSON and PDF
 - Import notes from Markdown, Plain Text, HTML and JSON
 
-> [!NOTE]
-> Math Formulas with Katex don't get exported to PDF
-
 ## Stack
 
 - Electron
@@ -92,7 +89,8 @@ npm install
 | <kbd>Mod</kbd> + <kbd>S</kbd>                          | `~~text~~`   | Strikethrough            |
 | <kbd>Mod</kbd> + <kbd>H</kbd>                          | `==text==`   | Highlight                |
 | <kbd>Mod</kbd> + <kbd>E</kbd>                          | `` `code` `` | Inline code              |
-| <kbd>Mod</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd>       | `$math$`     | Inline Math              |
+| <kbd>Mod</kbd> + <kbd>,</kbd>                          | `~text~`     | Subscript                |
+| <kbd>Mod</kbd> + <kbd>.</kbd>                          | `^text^`     | Superscript              |
 | **Headings & Paragraphs**                              |              |                          |
 | <kbd>Mod</kbd> + <kbd>Shift</kbd> + <kbd>1</kbd>       | `# `         | Heading 1                |
 | <kbd>Mod</kbd> + <kbd>Shift</kbd> + <kbd>2</kbd>       | `## `        | Heading 2                |
@@ -110,7 +108,6 @@ npm install
 | **Blocks & Elements**                                  |              |                          |
 | <kbd>Mod</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>       | `> `         | Blockquote               |
 | <kbd>Mod</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd>       | ` ``` `      | Code block               |
-| <kbd>Mod</kbd> + <kbd>Shift</kbd>+ <kbd>M</kbd>        | `$$math$$`   | Math block               |
 | <kbd>Mod</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>       | `---`        | Horizontal rule          |
 | <kbd>Shift</kbd> + <kbd>Enter</kbd>                    |              | Hard break (`<br>`)      |
 | **Links & Media**                                      |              |                          |

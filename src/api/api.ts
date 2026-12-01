@@ -16,21 +16,9 @@ import type { ExportRequest, FilePathRequest, ImportRequest } from "@shared/sche
 import type { AppSettings, Theme } from "@shared/schemas/store-schema";
 import type { ImportStats, Result } from "@shared/shared-types";
 
-function isResult(obj: unknown): obj is Result<unknown> {
-  if (typeof obj !== "object" || obj === null || !("success" in obj)) return false;
-  if (obj.success === true) return "data" in obj;
-  if (obj.success === false) return "error" in obj;
-  return false;
-}
-
 async function invoke<T>(promise: Promise<Result<T>>): Promise<Result<T>> {
   try {
-    const result = await promise;
-    if (!isResult(result)) {
-      rendererLogger.appError("[IPC Bridge Error]: Invalid result format");
-      return { success: false, error: AppErrorCode.UnknownError };
-    }
-    return result;
+    return await promise;
   } catch (err: unknown) {
     rendererLogger.appError("[IPC Bridge Error]: ", err);
     return { success: false, error: AppErrorCode.UnknownError };

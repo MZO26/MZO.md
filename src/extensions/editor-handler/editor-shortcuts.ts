@@ -1,8 +1,6 @@
 import { openExternal } from "@/api/api";
 import { isSafeExternalUrl } from "@/components/editor/editor-actions";
 import { promptImageUpload } from "@/extensions/overrides/image/image";
-import { openMathDialog } from "@/extensions/overrides/mathematics/mathematics-dialog";
-import { rendererLogger } from "@/utils/helpers";
 import { Extension } from "@tiptap/core";
 import { CellSelection } from "@tiptap/pm/tables";
 
@@ -19,14 +17,6 @@ export const MasterShortcuts = Extension.create({
       "Mod-s": () => this.editor.commands.toggleStrike(),
       "Mod-h": () => this.editor.commands.toggleHighlight(),
       "Mod-e": () => this.editor.commands.toggleCode(),
-      "Mod-Shift-e": () => {
-        void openMathDialog(this.editor, {
-          mode: "insert",
-          type: "inline",
-          initialValue: "",
-        }).catch(rendererLogger.appError);
-        return true;
-      },
       "Mod-Shift-1": () => this.editor.commands.toggleHeading({ level: 1 }),
       "Mod-Shift-2": () => this.editor.commands.toggleHeading({ level: 2 }),
       "Mod-Shift-3": () => this.editor.commands.toggleHeading({ level: 3 }),
@@ -47,14 +37,6 @@ export const MasterShortcuts = Extension.create({
         }),
       "Mod-Alt-i": () => {
         promptImageUpload(this.editor);
-        return true;
-      },
-      "Mod-Shift-m": () => {
-        void openMathDialog(this.editor, {
-          mode: "insert",
-          type: "block",
-          initialValue: "",
-        }).catch(rendererLogger.appError);
         return true;
       },
       "Mod-Alt-ArrowDown": () => this.editor.commands.addRowAfter(),

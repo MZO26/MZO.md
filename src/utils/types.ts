@@ -8,19 +8,6 @@ import type { AppSettings } from "@shared/schemas/store-schema";
 import type { AppEvent } from "@shared/shared-types";
 import type { Editor } from "@tiptap/core";
 
-type MathOptions =
-  | {
-      mode: "insert";
-      type: "inline" | "block";
-      initialValue?: string;
-    }
-  | {
-      mode: "update";
-      type: "inline" | "block";
-      pos: number;
-      initialValue?: string;
-    };
-
 type WorkerSuccess<T> = {
   success: true;
   data: T;
@@ -138,7 +125,6 @@ export type {
   FilterMode,
   ImageCompressionPayload,
   MappedMatches,
-  MathOptions,
   NoteSection,
   QuickSwitchDisplayBadge,
   QuickSwitchFullTextItem,

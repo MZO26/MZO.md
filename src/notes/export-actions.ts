@@ -204,4 +204,4 @@ function needsLandscape(content: string): boolean {
   return false;
 }
 
-export { getBatchExportContent, getExportContent, renderMermaidInHtml };
+export { getBatchExportContent, getExportContent };

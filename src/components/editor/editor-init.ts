@@ -32,11 +32,10 @@ import { MermaidBlock } from "@/extensions/overrides/codeblock/mermaid";
 import { CustomHeading, TitleEnforcer } from "@/extensions/overrides/headings";
 import { stripRemoteImages } from "@/extensions/overrides/image/image";
 import { LinkWithTitle } from "@/extensions/overrides/link";
-import { CustomBlockMath, CustomInlineMath } from "@/extensions/overrides/mathematics/mathematics";
-import { handleMathClick } from "@/extensions/overrides/mathematics/mathematics-dialog";
 import { TableHandler } from "@/extensions/overrides/table-handler";
 import { CustomUnderline } from "@/extensions/overrides/underline";
 import { DocSearch } from "@/extensions/search-replace";
+import { Subscript, Superscript } from "@/extensions/subscript-superscript";
 import { NoteTagHandler } from "@/extensions/tag/tag-handler";
 import { SelectionMetrics, TextMetrics } from "@/extensions/text-metrics";
 import { initTableOfContents } from "@/extensions/toc";
@@ -47,7 +46,7 @@ import {
 } from "@/extensions/wikilink/wikilink-handler";
 import { debouncedSaveNote, handleSelectNote, waitForFlush } from "@/notes/note-actions";
 import { noteStore, stateStore } from "@/state/state";
-import { NODE_BASELINE, SHARED_KATEX_OPTIONS, YIELD_MS } from "@/utils/constants";
+import { NODE_BASELINE, YIELD_MS } from "@/utils/constants";
 import { rendererLogger, sleep } from "@/utils/helpers";
 import { createGlobalSpinner, requireElement } from "@/utils/ui";
 import { isNoteID, type Id, type Note } from "@shared/schemas/note-schema";
@@ -59,7 +58,6 @@ import { ListKit } from "@tiptap/extension-list";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
-import "katex/dist/katex.min.css";
 
 export const updateToc = initTableOfContents();
 
@@ -135,6 +133,8 @@ function getNoteEditorExtensions() {
     CustomHeading.configure({
       levels: [1, 2, 3, 4, 5, 6],
     }),
+    Subscript,
+    Superscript,
     StarterKit.configure({
       codeBlock: false,
       heading: false,
@@ -182,14 +182,6 @@ function getNoteEditorExtensions() {
       },
     }),
     CodeblockHandler,
-    CustomInlineMath.configure({
-      onClick: handleMathClick,
-      katexOptions: SHARED_KATEX_OPTIONS,
-    }),
-    CustomBlockMath.configure({
-      onClick: handleMathClick,
-      katexOptions: SHARED_KATEX_OPTIONS,
-    }),
     CustomBlockquote,
     DocSearch,
     SelectionWrapper,
@@ -297,13 +289,14 @@ async function initEditorContent({ note, editor }: { note: Readonly<Note>; edito
     recreateEditorState(editor, note.content);
     resolveDocLinks(editor);
     updateStats(editor);
+    return true;
   } catch (error) {
     rendererLogger.appError("Invalid Editor content:", error);
     recreateEditorState(editor, EMPTY_DOC);
     editor.setEditable(false, false);
     updateStats(editor, { override: true });
     await showNotification("Invalid content detected", "Couldn't load content");
-    return;
+    return false;
   }
 }
 

@@ -57,9 +57,6 @@ interface DialogRegistry {
   switchDialog: HTMLDialogElement;
   switchListEl: HTMLDivElement;
   switchListSearchInput: HTMLInputElement;
-  // math dialog
-  mathDialog: HTMLDialogElement;
-  mathInput: HTMLTextAreaElement;
   // lightbox dialog
   lightboxDialog: HTMLDialogElement;
   lightboxContent: HTMLDivElement;
@@ -145,8 +142,6 @@ function initDialogRegistry() {
     switchDialog: requireElement<HTMLDialogElement>(".quick-switch-dialog"),
     switchListSearchInput: requireElement<HTMLInputElement>(".search-input-quick-switch"),
     switchListEl: requireElement<HTMLDivElement>(".quick-switch-list"),
-    mathDialog: requireElement<HTMLDialogElement>(".math-dialog"),
-    mathInput: requireElement<HTMLTextAreaElement>("#math-input"),
     lightboxDialog: requireElement<HTMLDialogElement>("#lightbox-dialog"),
     lightboxContent: requireElement<HTMLDivElement>(".lightbox-content"),
   });
@@ -199,7 +194,7 @@ const useTemplates = fromRegistry("template");
  * @throws If any key has not been registered yet (see {@link initDialogRegistry}).
  *
  * @example
- * const { switchDialog, mathInput } = useDialog("switchDialog", "mathInput");
+ * const { switchDialog } = useDialog("switchDialog");
  */
 
 const useDialog = fromRegistry("dialog");
