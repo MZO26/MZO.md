@@ -9,6 +9,25 @@ const timeFormatter = new Intl.DateTimeFormat("de-DE", {
   minute: "2-digit",
 });
 
+const fallbackDateFormatter = new Intl.DateTimeFormat("en-US", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+const exactDateFormatter = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function formatExactDate(iso: string) {
+  const timestamp = Date.parse(iso);
+  return Number.isNaN(timestamp) ? "" : exactDateFormatter.format(timestamp);
+}
+
 function createDateTimeUpdater() {
   let displayElement: HTMLDivElement | null = null;
   return function updateDateTime() {
@@ -31,20 +50,20 @@ function startAppClock() {
   }, msUntilNextMinute);
 }
 
-function formatNoteDate(isoString: string) {
-  const date = new Date(isoString);
-  return new Intl.DateTimeFormat("de-DE", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+function formatLocalDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-function formatUpdatedAt(iso: string, now = Date.now()): string {
-  const then = new Date(iso).getTime();
+function formatDate(iso: string, now = Date.now()) {
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) return "";
   const diff = Math.max(0, now - then);
   if (diff < MINUTE) return "just now";
   if (diff < HOUR) {
@@ -59,11 +78,7 @@ function formatUpdatedAt(iso: string, now = Date.now()): string {
     const days = Math.floor(diff / DAY);
     return `${days} day${days === 1 ? "" : "s"} ago`;
   }
-  return new Intl.DateTimeFormat("de-DE", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(iso));
+  return fallbackDateFormatter.format(then);
 }
 
-export { formatNoteDate, formatUpdatedAt, startAppClock };
+export { formatDate, formatExactDate, formatLocalDate, startAppClock };

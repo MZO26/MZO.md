@@ -65,6 +65,11 @@ function initGlobalShortcuts() {
       await appEvents.emitAsync(APP_EVENTS.CREATE_NEW_NOTE);
       return;
     }
+    if (isMod && key === "d") {
+      e.preventDefault();
+      await appEvents.emitAsync(APP_EVENTS.CREATE_NEW_DAILY_NOTE);
+      return;
+    }
     if (key === "F11") {
       e.preventDefault();
       appEvents.emit(APP_EVENTS.TOGGLE_FOCUS_MODE);

@@ -1,4 +1,5 @@
 import { pinWindow } from "@/api/api";
+import { openDailyNote } from "@/notes/note-actions";
 import {
   backupDb,
   backupFileCommand,
@@ -201,6 +202,11 @@ const settingsCommands: Record<SettingEventStrings, SettingCommands> = {
   "setting:backup-text": backupFileCommand("txt"),
   "setting:backup-html": backupFileCommand("html"),
   "setting:backup-pdf": backupFileCommand("pdf"),
+  "setting:open-daily-note": {
+    run: async () => await openDailyNote().catch(rendererLogger.appError),
+    isActive: () => false,
+    label: "OPEN_DAILY_NOTE",
+  },
   "setting:create-welcome-note": {
     run: async () => await handleOpenWelcomeNote(),
     isActive: () => false,

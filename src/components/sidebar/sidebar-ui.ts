@@ -1,6 +1,6 @@
 import { localStore, settingsStore } from "@/state/state";
 import { DOMPURIFY_CONFIG, SIDEBAR_ALL_NOTES_LIMIT, UNTAGGED } from "@/utils/constants";
-import { formatNoteDate } from "@/utils/date";
+import { formatDate, formatExactDate } from "@/utils/date";
 import { rendererLogger } from "@/utils/helpers";
 import { renderIcons } from "@/utils/icons";
 import { useCore } from "@/utils/registry";
@@ -32,16 +32,18 @@ function createNoteItem(note: NoteListItem, display: AppSettings["note_item_disp
   item.setAttribute("data-id", note.id);
   item.setAttribute("data-pinned", String(!!note.pinned));
   const safeTitle = note.title.trim() || UNTITLED;
-  item.title = safeTitle;
   if (note.pinned) renderIcons(item);
   const titleEl = item.querySelector<HTMLSpanElement>(".note-title");
   if (titleEl) titleEl.textContent = safeTitle;
   const dateEl = item.querySelector<HTMLDivElement>(".note-date");
-  if (dateEl) dateEl.textContent = formatNoteDate(note.created_at);
+  if (dateEl) dateEl.textContent = formatDate(note.created_at);
   const contentEl = item.querySelector<HTMLDivElement>(".note-content");
   if (contentEl && display === "preview") {
     contentEl.textContent = note.snippet;
   }
+  item.title = note.created_at
+    ? `${safeTitle}\nCreated: ${formatExactDate(note.created_at)}`
+    : safeTitle;
   return item;
 }
 

@@ -42,15 +42,15 @@ const TOOLBAR_ACTIONS = {
   },
   DIVIDER2: { type: "divider" },
   HEADING1: {
-    action: "editor:heading1",
+    action: "editor:heading-1",
     icon: "Heading1",
   },
   HEADING2: {
-    action: "editor:heading2",
+    action: "editor:heading-2",
     icon: "Heading2",
   },
   HEADING3: {
-    action: "editor:heading3",
+    action: "editor:heading-3",
     icon: "Heading3",
   },
   DIVIDER3: { type: "divider" },

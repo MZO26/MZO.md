@@ -43,6 +43,7 @@ const APP_EVENTS = {
   TOGGLE_QUICK_SWITCH: "app:toggle-quick-switch",
   TOGGLE_SIDEBAR: "app:toggle-sidebar",
   CREATE_NEW_NOTE: "app:create-new-note",
+  CREATE_NEW_DAILY_NOTE: "app:create-new-daily-note",
   SAVE_NOTE: "app:save-note",
   APPLY_VIEW: "app:apply-view",
   HANDLE_WIKILINK_CLICK: "app:handle-wikilink-click",
@@ -67,9 +68,9 @@ const EDITOR_EVENTS = {
   HIGHLIGHT: "editor:highlight",
   SUBSCRIPT: "editor:subscript",
   SUPERSCRIPT: "editor:superscript",
-  HEADING1: "editor:heading1",
-  HEADING2: "editor:heading2",
-  HEADING3: "editor:heading3",
+  HEADING1: "editor:heading-1",
+  HEADING2: "editor:heading-2",
+  HEADING3: "editor:heading-3",
   BULLET_LIST: "editor:bullet-list",
   ORDERED_LIST: "editor:ordered-list",
   TASK_LIST: "editor:task-list",
@@ -130,6 +131,7 @@ const SETTING_EVENTS = {
   BACKUP_TEXT: "setting:backup-text",
   BACKUP_HTML: "setting:backup-html",
   BACKUP_PDF: "setting:backup-pdf",
+  OPEN_DAILY_NOTE: "setting:open-daily-note",
   CREATE_WELCOME_NOTE: "setting:create-welcome-note",
 } as const;
 

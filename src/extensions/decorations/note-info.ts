@@ -1,5 +1,5 @@
 import { noteStore, stateStore } from "@/state/state";
-import { formatUpdatedAt } from "@/utils/date";
+import { formatDate } from "@/utils/date";
 import type { Id } from "@shared/schemas/note-schema";
 import { Extension } from "@tiptap/core";
 import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
@@ -66,7 +66,7 @@ function createNoteInfoDecoration(state: EditorState, oldSet?: DecorationSet): D
         dom.contentEditable = "false";
         const timeEl = document.createElement("span");
         timeEl.className = "note-info-time";
-        timeEl.textContent = `Updated: ${formatUpdatedAt(info.updatedAt)}`;
+        timeEl.textContent = `Updated: ${formatDate(info.updatedAt)}`;
         dom.append(timeEl);
         if (info.tasks > 0) {
           const taskCompletion = (info.completed / info.tasks) * 100;

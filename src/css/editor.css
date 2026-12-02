@@ -297,6 +297,41 @@
   background: transparent;
 }
 
+.tag-node {
+  display: inline-block;
+  vertical-align: baseline;
+  line-height: normal;
+  background: var(--tag-bg);
+  color: var(--tag-color);
+  border: 1px solid var(--tag-border);
+  border-radius: 9999px;
+  box-shadow: var(--shadow);
+  font-weight: 500;
+  font-size: 1.1rem !important;
+  padding: 0.15em 0.5em;
+  margin: 0.5em 0.15em;
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.tag-node:hover {
+  background-color: var(--accent-hover);
+}
+
+.tag-node:active {
+  transform: scale(0.97);
+}
+
+.tag-node::after {
+  content: "\200B";
+}
+
 .ProseMirror a {
   color: var(--tag-color);
   text-decoration: underline;

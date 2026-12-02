@@ -60,17 +60,17 @@ const editorCommands: Record<EditorEventStrings, EditorCommands> = {
     isActive: (editor) => editor.isActive("superscript"),
     label: "SUPERSCRIPT",
   },
-  "editor:heading1": {
+  "editor:heading-1": {
     run: (editor) => editor.chain().focus().toggleHeading({ level: 1 }).run(),
     isActive: (editor) => editor.isActive("heading", { level: 1 }),
     label: "HEADING1",
   },
-  "editor:heading2": {
+  "editor:heading-2": {
     run: (editor) => editor.chain().focus().toggleHeading({ level: 2 }).run(),
     isActive: (editor) => editor.isActive("heading", { level: 2 }),
     label: "HEADING2",
   },
-  "editor:heading3": {
+  "editor:heading-3": {
     run: (editor) => editor.chain().focus().toggleHeading({ level: 3 }).run(),
     isActive: (editor) => editor.isActive("heading", { level: 3 }),
     label: "HEADING3",

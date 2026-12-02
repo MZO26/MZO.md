@@ -33,6 +33,7 @@ import { setImportedContent } from "@/notes/import-actions";
 import type { WelcomeNote } from "@/notes/welcome-note";
 import { localStore, noteStore, stateStore } from "@/state/state";
 import { DEBOUNCE_MS, UNTAGGED } from "@/utils/constants";
+import { formatLocalDate } from "@/utils/date";
 import { debounce, omitKeys, rendererLogger, withPerformanceLog } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
 import { createGlobalSpinner } from "@/utils/ui";
@@ -786,6 +787,25 @@ async function openInitialNote(notes: readonly NoteListItem[], fallbackId?: Id) 
   }
 }
 
+async function openDailyNote() {
+  const today = new Date();
+  const notes = noteStore.get("notes");
+  const title = `Daily Note - ${formatLocalDate(today)}`;
+  const normalized = title.trim().toLowerCase();
+  const existingDailyNote = notes.find((n) => n.title.trim().toLowerCase() === normalized);
+  if (existingDailyNote) {
+    const activeId = stateStore.get("activeId") as Id | null;
+    if (activeId !== existingDailyNote.id) {
+      await handleSelectNote(existingDailyNote.id);
+    }
+    return;
+  }
+  await handleCreateNote({
+    activeTitle: title,
+    shouldNavigate: true,
+  });
+}
+
 export {
   debouncedSaveNote,
   handleCreateNote,
@@ -796,6 +816,7 @@ export {
   handleExtractToNote,
   handleImportNote,
   handleSelectNote,
+  openDailyNote,
   openInitialNote,
   waitForFlush,
 };

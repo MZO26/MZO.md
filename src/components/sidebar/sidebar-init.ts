@@ -9,7 +9,12 @@ import {
 } from "@/components/sidebar/sidebar-selection";
 import { resizeSidebar } from "@/components/sidebar/sidebar-ui";
 import { applyView } from "@/components/sidebar/sidebar-views";
-import { handleCreateNote, handleImportNote, handleSelectNote } from "@/notes/note-actions";
+import {
+  handleCreateNote,
+  handleImportNote,
+  handleSelectNote,
+  openDailyNote,
+} from "@/notes/note-actions";
 import { localStore, noteStore, stateStore } from "@/state/state";
 import { NAV_KEYS } from "@/utils/constants";
 import { createAsyncHandler, rendererLogger } from "@/utils/helpers";
@@ -33,6 +38,7 @@ function initNotesSidebar(sidebar: HTMLDivElement) {
     },
     [APP_EVENTS.CREATE_NEW_NOTE]: () =>
       void handleCreateNote({ shouldNavigate: true }).catch(rendererLogger.appError),
+    [APP_EVENTS.CREATE_NEW_DAILY_NOTE]: () => void openDailyNote().catch(rendererLogger.appError),
     [APP_EVENTS.SET_SELECTION_MODE]: () => setSelectionMode(!isSelectionActive()),
     [APP_EVENTS.EXIT_SELECTION_MODE]: () => setSelectionMode(false),
     [APP_EVENTS.DELETE_SELECTED]: () => {
