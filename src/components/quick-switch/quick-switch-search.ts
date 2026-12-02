@@ -1,4 +1,4 @@
-import { search } from "@/api/api";
+import { getUsedImages, search } from "@/api/api";
 import {
   computeDisplayNotes,
   getAllUsableEditorCommands,
@@ -9,8 +9,9 @@ import {
 } from "@/components/quick-switch/quick-switch-actions";
 import type { QuickSwitchState } from "@/components/quick-switch/quick-switch-init";
 import { sanitizeSnippets } from "@/components/sidebar/sidebar-ui";
-import { noteStore } from "@/state/state";
+import { noteStore, stateStore } from "@/state/state";
 import { rendererLogger, withLatestGuard } from "@/utils/helpers";
+import { useCore } from "@/utils/registry";
 import type {
   MappedMatches,
   QuickSwitchDisplayBadge,
@@ -126,10 +127,12 @@ const filterTitles = withLatestGuard(
       return;
     }
     if (nextQuery.startsWith("/") || nextQuery.startsWith(">")) {
+      const id = stateStore.get("activeId") as Id | null;
       const cmdQuery = nextQuery.slice(1).trim();
       const matchedCommands = filterByTitle(cmdQuery, getAllUsableEditorCommands());
       const matchedSettings = filterByTitle(cmdQuery, getSettingsCommands());
-      setDisplay([...matchedCommands, ...matchedSettings], qsState);
+      const matchedImages = await getMatchedImageItems(id, cmdQuery, qsState);
+      setDisplay([...matchedCommands, ...matchedSettings, ...matchedImages], qsState);
       return;
     }
     const createItem = { title: nextQuery, section: "create" as const };
@@ -256,6 +259,36 @@ function findExactMatch(doc: PMNode, snippet?: string) {
     return false;
   });
   return foundPos;
+}
+
+async function getMatchedImageItems(
+  id: Id | null,
+  cmdQuery: SearchQuery,
+  qsState: QuickSwitchState,
+) {
+  if (!id) return [];
+  if (qsState.cachedHashes === null) {
+    const result = await getUsedImages(id);
+    if (!result.success) {
+      rendererLogger.appError("[getMatchedImageItems]: Failed to get used images", result.error);
+      return [];
+    }
+    const { editor } = useCore("editor");
+    const altByHash = new Map<string, string>();
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === "image" && typeof node.attrs["src"] === "string") {
+        const hash = node.attrs["src"].replace("appimg:///", "");
+        if (node.attrs["alt"]) altByHash.set(hash, node.attrs["alt"]);
+      }
+    });
+    const mapped = result.data.map((hash, index) => ({
+      title: altByHash.get(hash) ?? `Image #${index + 1}`,
+      hash,
+      section: "images" as const,
+    }));
+    qsState.cachedHashes = mapped;
+  }
+  return filterByTitle(cmdQuery, qsState.cachedHashes);
 }
 
 export { filterTitles, findExactMatch };

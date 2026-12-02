@@ -86,6 +86,8 @@ type QuickSwitchFullTextItem = {
   section: "fulltext";
 };
 
+type ImageItem = { title: string; hash: string; section: "images" };
+
 type QuickSwitchDisplayCommand =
   ActionEntry<"command", EditorEventStrings> | ActionEntry<"setting", SettingEventStrings>;
 
@@ -100,7 +102,8 @@ type QuickSwitchDisplayBadge =
       count: number;
       isActive?: boolean;
     }
-  | QuickSwitchFullTextItem;
+  | QuickSwitchFullTextItem
+  | ImageItem;
 
 type Sections = QuickSwitchDisplayBadge["section"];
 
@@ -124,6 +127,7 @@ export type {
   ExportFormat,
   FilterMode,
   ImageCompressionPayload,
+  ImageItem,
   MappedMatches,
   NoteSection,
   QuickSwitchDisplayBadge,

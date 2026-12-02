@@ -382,7 +382,5 @@ export {
   looksLikeMarkdown,
   recreateEditorState,
   resolveMarkConflicts,
-  sanitizeContent,
   setSelection,
-  tryParse,
 };

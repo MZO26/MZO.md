@@ -109,8 +109,8 @@ if (process.contextIsolated) {
       onTriggerExtractToNote: (callback: () => void) => {
         subscribe(IPC_CHANNELS.TRIGGER_EXTRACT_SELECTION, callback);
       },
-      getRelatedNotes: (payload: { id: Id }) =>
-        ipcRenderer.invoke(IPC_CHANNELS.NOTE_GET_RELATED_NOTES, payload),
+      getRelatedNotes: (id: Id) => ipcRenderer.invoke(IPC_CHANNELS.NOTE_GET_RELATED_NOTES, id),
+      getUsedImages: (id: Id) => ipcRenderer.invoke(IPC_CHANNELS.NOTE_GET_USED_IMAGES, id),
       getById: (id: Id) => ipcRenderer.invoke(IPC_CHANNELS.NOTE_GET_BY_ID, id),
       getManyById: (ids: Id[]) => ipcRenderer.invoke(IPC_CHANNELS.NOTE_GET_MANY_BY_ID, ids),
       pin: (id: Id) => ipcRenderer.invoke(IPC_CHANNELS.NOTE_PIN, id),

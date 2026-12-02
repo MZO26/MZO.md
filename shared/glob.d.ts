@@ -79,7 +79,8 @@ declare global {
       onTriggerCopySelectionRichText: (callback: () => Promise<void>) => () => void;
       onTriggerCopySelectionMarkdown: (callback: () => Promise<void>) => () => void;
       onTriggerExtractToNote: (callback: () => Promise<void>) => () => void;
-      getRelatedNotes: (payload: { id: Id }) => Promise<Result<RelatedNotes[]>>;
+      getRelatedNotes: (id: Id) => Promise<Result<RelatedNotes[]>>;
+      getUsedImages: (id: Id) => Promise<Result<string[]>>;
       pin: (id: Id) => Promise<Result<boolean>>;
       pinMany: (ids: Id[]) => Promise<Result<boolean>>;
       databaseBackup: () => Promise<Result<number>>;

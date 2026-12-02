@@ -817,6 +817,18 @@ svg.empty-state-icon {
   cursor: pointer;
 }
 
+.quick-switch-item img {
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  max-width: 24px;
+  max-height: 24px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: block;
+}
+
 .quick-switch-item[disabled] {
   opacity: 0.5;
   pointer-events: none;

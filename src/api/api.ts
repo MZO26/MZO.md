@@ -98,8 +98,12 @@ async function pinMany(ids: Id[]): Promise<Result<boolean>> {
   return invoke(window.noteAPI.pinMany(ids));
 }
 
-async function getRelatedNotes(payload: { id: Id }): Promise<Result<RelatedNotes[]>> {
-  return invoke(window.noteAPI.getRelatedNotes(payload));
+async function getRelatedNotes(id: Id): Promise<Result<RelatedNotes[]>> {
+  return invoke(window.noteAPI.getRelatedNotes(id));
+}
+
+async function getUsedImages(id: Id): Promise<Result<string[]>> {
+  return invoke(window.noteAPI.getUsedImages(id));
 }
 
 async function databaseBackup(): Promise<Result<number>> {
@@ -171,6 +175,7 @@ export {
   getNoteById,
   getPendingOpen,
   getRelatedNotes,
+  getUsedImages,
   handleZoom,
   imageWriteMany,
   importNote,

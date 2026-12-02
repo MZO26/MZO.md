@@ -38,9 +38,7 @@ const getSimilarityMatching = memoize(
   async (activeId: Id, notes: readonly NoteListItem[], noteIndex: Map<Id, NoteListItem>) => {
     const comparison = noteIndex.get(activeId);
     if (!comparison) return [];
-    const relatedNotesQuery = await getRelatedNotes({
-      id: activeId,
-    });
+    const relatedNotesQuery = await getRelatedNotes(activeId);
     const relatedNotes = relatedNotesQuery.success ? relatedNotesQuery.data : [];
     const titleIndex = new Map(notes.map((n) => [n.title, n.id]));
     for (const index of titleIndex.entries()) {

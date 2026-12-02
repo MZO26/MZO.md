@@ -14,6 +14,8 @@ import type { QuickSwitchDisplayBadge, Sections, ShortcutToken } from "@/utils/t
 import { createGlobalSpinner, createInfoSpan, createTooltipContent } from "@/utils/ui";
 import type { Id } from "@shared/schemas/note-schema";
 
+const IMG_PREFIX = "appimg:///";
+
 function getSectionLabel(section: Sections, count: Record<Sections, number>) {
   switch (section) {
     case "recent":
@@ -28,6 +30,8 @@ function getSectionLabel(section: Sections, count: Record<Sections, number>) {
       return `Matching (${count.search})`;
     case "command":
       return `Commands (${count.command})`;
+    case "images":
+      return `Images (${count.images})`;
     case "setting":
       return `Settings (${count.setting})`;
     case "tag":
@@ -102,6 +106,14 @@ function createOptionEl(
     snippetEl.innerHTML = item.snippet;
     element.appendChild(snippetEl);
   }
+  if (item.section === "images") {
+    const thumb = document.createElement("img");
+    thumb.src = `appimg:///${item.hash}`;
+    thumb.alt = "";
+    thumb.loading = "lazy";
+    thumb.decoding = "async";
+    element.appendChild(thumb);
+  }
   if (item.section === "tag") {
     const label = isActive ? ` ${item.count} ✓ ` : String(item.count);
     element.appendChild(createInfoSpan(label, "quick-switch-command-badge"));
@@ -135,6 +147,26 @@ async function selectActive(
     }
     case "setting": {
       void settingsCommands[selected.commandKey]?.run();
+      return;
+    }
+    case "images": {
+      const { editor } = useCore("editor");
+      const targetHash = selected.title;
+      let foundPos: number | null = null;
+      editor.state.doc.descendants((node, pos) => {
+        if (foundPos !== null) return false;
+        if (node.type.name !== "image") return true;
+        const src = node.attrs["src"];
+        if (typeof src !== "string") return false;
+        const hash = src.startsWith(IMG_PREFIX) ? src.slice(IMG_PREFIX.length) : undefined;
+        if (hash === targetHash) {
+          foundPos = pos;
+        }
+        return false;
+      });
+      if (foundPos !== null) {
+        editor.chain().focus().setNodeSelection(foundPos).scrollIntoView().run();
+      }
       return;
     }
     case "tag": {

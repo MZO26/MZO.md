@@ -31,7 +31,6 @@ import {
   IdsSchema,
   isFlush,
   QuerySchema,
-  RelatedNotesSchema,
   UpdateNotePayloadSchema,
 } from "@shared/schemas/note-schema";
 import {
@@ -201,12 +200,23 @@ function registerNoteIpc() {
 
   ipcMain.handle(
     IPC_CHANNELS.NOTE_GET_RELATED_NOTES,
-    withErrorHandling((e, payload: unknown) => {
+    withErrorHandling((e, id: unknown) => {
       validateSender(e);
       if (!checkRateLimit(IPC_CHANNELS.NOTE_GET_RELATED_NOTES, LIMITS.READ_NORMAL))
         throw new AppBackendError(AppErrorCode.RateLimitError);
-      const validatedData = validation(RelatedNotesSchema, payload);
-      return db.getRelatedNotes(validatedData.id);
+      const validId = validation(IdSchema, id);
+      return db.getRelatedNotes(validId);
+    }),
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.NOTE_GET_USED_IMAGES,
+    withErrorHandling((e, id: unknown) => {
+      validateSender(e);
+      if (!checkRateLimit(IPC_CHANNELS.NOTE_GET_USED_IMAGES, LIMITS.READ_NORMAL))
+        throw new AppBackendError(AppErrorCode.RateLimitError);
+      const validId = validation(IdSchema, id);
+      return db.getUsedImages(validId);
     }),
   );
 

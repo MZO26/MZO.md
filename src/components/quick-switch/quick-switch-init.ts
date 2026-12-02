@@ -14,7 +14,7 @@ import {
   waitForPaint,
 } from "@/utils/helpers";
 import { useDialog } from "@/utils/registry";
-import type { QuickSwitchDisplayBadge } from "@/utils/types";
+import type { ImageItem, QuickSwitchDisplayBadge } from "@/utils/types";
 import { type SearchQuery } from "@shared/schemas/note-schema";
 import { APP_EVENTS } from "@shared/shared-constants";
 import type { Editor } from "@tiptap/core";
@@ -23,6 +23,7 @@ export interface QuickSwitchState {
   activeIndex: number;
   currentDisplayNotes: readonly QuickSwitchDisplayBadge[];
   lastQuery: SearchQuery;
+  cachedHashes: ImageItem[] | null;
 }
 
 function initQuickSwitcher(editor: Editor) {
@@ -31,6 +32,7 @@ function initQuickSwitcher(editor: Editor) {
       activeIndex: 0,
       currentDisplayNotes: [],
       lastQuery: "",
+      cachedHashes: null,
     };
   }
 
