@@ -15,7 +15,6 @@ import {
   triggerPin,
   triggerSingleDelete,
   triggerSingleExport,
-  triggerTableMenu,
 } from "@/components/sidebar/sidebar-triggers";
 import { debouncedSaveNote, handleSelectNote } from "@/notes/note-actions";
 import { settingsStore, stateStore } from "@/state/state";
@@ -28,8 +27,6 @@ import type { ExportRequest } from "@shared/schemas/request-schema";
 import type { ResolvedTheme } from "@shared/shared-types";
 
 function initListeners() {
-  window.electronAPI.onTriggerTableAction((action) => triggerTableMenu(action));
-
   window.noteAPI.onTriggerExport(async (ids: Id[], extension: ExportRequest["extension"]) => {
     const [singleId] = ids;
     if (singleId && ids.length === 1) {

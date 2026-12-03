@@ -13,7 +13,8 @@ function getTableOfContents(editor: Editor) {
   const headings: TocItem[] = [];
   const headingType = editor.schema.nodes["heading"];
   if (!headingType) return headings;
-  editor.state.doc.descendants((node) => {
+  const { tr } = editor.state;
+  tr.doc.descendants((node) => {
     if (node.type.spec.code) return false;
     if (node.type === headingType) {
       const text = node.textContent.trim();
