@@ -7,6 +7,7 @@ import {
 } from "@/components/editor/editor-generators";
 import { DOMPURIFY_CONFIG } from "@/utils/constants";
 import { rendererLogger, withPerformanceLog } from "@/utils/helpers";
+import { showToast } from "@/utils/toast";
 import { workOnMarkdownParsing } from "@/utils/workers/worker-init";
 import { AppErrorCode } from "@shared/errors";
 import type { CreateNotePayload } from "@shared/schemas/note-schema";
@@ -30,6 +31,7 @@ async function normalizeFileContent(file: ImportContent): Promise<JSONContent | 
         const response = await withPerformanceLog(workOnMarkdownParsing)(content);
         if (!response.success) {
           rendererLogger.appError("[normalizeFileContent]: Worker failed:", response.error);
+          showToast("Failed to process markdown content. Please try again.", { type: "error" });
           return undefined;
         }
         return ensureEditorDoc(JSON.parse(response.data));
@@ -45,6 +47,7 @@ async function normalizeFileContent(file: ImportContent): Promise<JSONContent | 
       `[normalizeFileContent]: Normalization failed for .${extension}:`,
       error,
     );
+    showToast("Failed to import notes. Please try again.", { type: "error" });
     return undefined;
   }
 }
@@ -79,6 +82,7 @@ async function setImportedContent(files: ImportContent[]): Promise<Result<Create
     return { success: true, data: processedPayloads };
   } catch (error) {
     rendererLogger.appError("[setImportedContent]: Failed to process imported content:", error);
+    showToast("Failed to import notes. Please try again.", { type: "error" });
     return { success: false, error: AppErrorCode.InvalidData };
   }
 }

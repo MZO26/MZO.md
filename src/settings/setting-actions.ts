@@ -6,7 +6,6 @@ import {
   openAppPath,
   setSettings,
   setTheme,
-  showNotification,
 } from "@/api/api";
 import { triggerSingleExport } from "@/components/sidebar/sidebar-triggers";
 import { getBatchExportContent } from "@/notes/export-actions";
@@ -24,6 +23,7 @@ import {
 import { rendererLogger } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
 import { isFocusActive } from "@/utils/shortcuts";
+import { showToast } from "@/utils/toast";
 import type { ExportFormat } from "@/utils/types";
 import type { Id } from "@shared/schemas/note-schema";
 import type {
@@ -116,6 +116,7 @@ async function updateTheme(newTheme: Theme) {
   const result = await applyAppTheme(newTheme);
   if (!result.success) {
     rendererLogger.appError("[applyAppTheme]: Failed to apply theme", result.error);
+    showToast("Failed to apply theme. Please try again.", { type: "error" });
     return;
   }
   await handleUpdateSettings({
@@ -212,33 +213,35 @@ async function backupFiles(format: ExportFormat) {
     );
     return;
   }
-  await showNotification("Export Complete", `Exported ${result.data.length} files to .${format}`);
+  showToast(`Exported ${result.data.length} files to .${format}`);
 }
 
 async function backupDb() {
   const dbBackup = await databaseBackup();
   if (!dbBackup.success) {
     rendererLogger.appError("[Backup-db]: Failed to backup db:", dbBackup.error);
-    await showNotification("Failed to save Backup", "");
+    showToast("Failed to save Backup", { type: "error" });
     return;
   }
-  await showNotification("Backup saved", "");
+  showToast("Backup saved", { type: "success" });
 }
 
 async function restoreDbBackup() {
   const restore = await databaseBackupRestore();
   if (!restore.success) {
     rendererLogger.appError("[Backup-db-restore]: Failed to restore db:", restore.error);
-    await showNotification("Failed to restore Backup", "");
+    showToast("Failed to restore Backup", { type: "error" });
     return;
   }
-  await showNotification("Backup restored", "");
+  showToast("Backup restored", { type: "success" });
 }
 
 async function openPath() {
   const open = await openAppPath();
   if (!open.success) {
     rendererLogger.appError("[Open-path]: Failed to open app path:", open.error);
+    showToast("Failed to open app path", { type: "error" });
+    return;
   }
 }
 
@@ -288,6 +291,7 @@ async function handleUpdateSettings(settings: Partial<Readonly<AppSettings>>) {
   const result = await setSettings(settings);
   if (!result.success) {
     rendererLogger.appError("[handleUpdateSettings]: Failed to update settings:", result.error);
+    showToast("Failed to update settings", { type: "error" });
     return;
   }
   rendererLogger.devLog("New settings update:", settings);

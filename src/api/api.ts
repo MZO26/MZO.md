@@ -1,6 +1,6 @@
 import { rendererLogger } from "@/utils/helpers";
 import { AppErrorCode } from "@shared/errors";
-import type { Notification, Url, ZoomAction } from "@shared/schemas/electron-schema";
+import type { Url, ZoomAction } from "@shared/schemas/electron-schema";
 import type { ImagePayload } from "@shared/schemas/image-schema";
 import type {
   CreateNotePayload,
@@ -132,13 +132,6 @@ async function setTheme(theme: Theme, focus?: boolean): Promise<Result<Exclude<T
   return invoke(window.electronAPI.setTheme(theme, focus));
 }
 
-async function showNotification(
-  title: Notification["title"],
-  body: Notification["body"],
-): Promise<Result<void>> {
-  return invoke(window.electronAPI.showNotification(title, body));
-}
-
 async function imageWriteMany(payload: ImagePayload[]): Promise<Result<string[]>> {
   return invoke(window.electronAPI.imageWriteMany(payload));
 }
@@ -187,6 +180,5 @@ export {
   search,
   setSettings,
   setTheme,
-  showNotification,
   updateNote,
 };

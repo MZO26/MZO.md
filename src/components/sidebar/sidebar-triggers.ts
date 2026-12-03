@@ -1,4 +1,4 @@
-import { exportNote, getNoteById, pin, showNotification } from "@/api/api";
+import { exportNote, getNoteById, pin } from "@/api/api";
 import {
   getCachedEditorExtensions,
   getHTMLContentBetween,
@@ -15,8 +15,8 @@ import {
 import { noteStore, stateStore } from "@/state/state";
 import { confirmWithDialog, rendererLogger } from "@/utils/helpers";
 import { useCore, useDialog } from "@/utils/registry";
+import { showToast } from "@/utils/toast";
 import { requireElement } from "@/utils/ui";
-import { ERROR_MESSAGES } from "@shared/errors";
 import type { Id } from "@shared/schemas/note-schema";
 import type { ExportRequest } from "@shared/schemas/request-schema";
 import { TABLE_ACTIONS } from "@shared/shared-constants";
@@ -58,36 +58,36 @@ async function triggerSingleExport(id: Id, extension: ExportRequest["extension"]
   const result = await getExportContent(id, extension);
   if (!result.success) {
     rendererLogger.appError("[exportTrigger]: Failed to fetch note data:", result.error);
-    await showNotification("Export Failed", ERROR_MESSAGES.EXPORT_ERROR);
+    showToast("Failed to export note", { type: "error" });
     return;
   }
   const exported = await exportNote(result.data);
   if (!exported.success) {
     rendererLogger.appError("[exportTrigger]: Failed to write file:", exported.error);
     if (exported.error === "CANCELLED_OPERATION") return;
-    await showNotification("Export Failed", ERROR_MESSAGES.EXPORT_ERROR);
+    showToast("Failed to export note", { type: "error" });
     return;
   }
-  await showNotification("Export Complete", `Exported file as .${extension.toUpperCase()}`);
+  showToast(`Exported file as .${extension.toUpperCase()}`, { type: "info" });
 }
 
 async function triggerCopyMarkdown(id: Id) {
   const result = await getNoteById(id);
   if (!result.success) {
     rendererLogger.appError("[onTriggerCopyMarkdown]: Failed to fetch note data:", result.error);
-    await showNotification("Failed to get markdown", "");
+    showToast("Failed to get markdown", { type: "error" });
     return;
   }
   const markdown = getMarkdownManager().serialize(result.data.content);
   if (!markdown) {
-    await showNotification("Failed to get markdown", "");
+    showToast("Failed to get markdown", { type: "error" });
     return;
   }
   try {
     await navigator.clipboard.writeText(markdown);
-    await showNotification("Copied to clipboard", "");
+    showToast("Copied to clipboard", { type: "info" });
   } catch (error) {
-    await showNotification("Failed to copy to clipboard", "");
+    showToast("Failed to copy to clipboard", { type: "error" });
     rendererLogger.appError("[triggerCopyMarkdown]: Failed to copy as markdown:", error);
   }
 }
@@ -96,7 +96,7 @@ async function triggerCopyRichText(id: Id) {
   const result = await getNoteById(id);
   if (!result.success) {
     rendererLogger.appError("[onTriggerCopyRichText]: Failed to fetch note data:", result.error);
-    await showNotification("Failed to get rich text", "");
+    showToast("Failed to get rich text", { type: "error" });
     return;
   }
   const html = generateHTML(result.data.content, getCachedEditorExtensions());
@@ -109,9 +109,9 @@ async function triggerCopyRichText(id: Id) {
         "text/plain": new Blob([plain], { type: "text/plain" }),
       }),
     ]);
-    await showNotification("Copied to clipboard", "");
+    showToast("Copied to clipboard", { type: "info" });
   } catch (error) {
-    await showNotification("Failed to copy to clipboard", "");
+    showToast("Failed to copy to clipboard", { type: "error" });
     rendererLogger.appError("[onTriggerCopyRichText]: Failed to copy markdown:", error);
   }
 }
@@ -125,6 +125,7 @@ async function triggerCopySelectionMarkdown() {
   try {
     await navigator.clipboard.writeText(markdown);
   } catch (error) {
+    showToast("Failed to copy selection as markdown", { type: "error" });
     rendererLogger.appError(
       "[triggerCopySelectionMarkdown]: Failed to copy selection as markdown:",
       error,
@@ -152,6 +153,7 @@ async function triggerCopySelectionRichText() {
       "[triggerCopySelectionRichText]: Failed to copy selection as rich text:",
       error,
     );
+    showToast("Failed to copy selection as rich text", { type: "error" });
   }
 }
 
@@ -191,6 +193,7 @@ async function triggerPin(id: Id) {
   const result = await pin(id);
   if (!result.success) {
     rendererLogger.appError("[onTriggerPin]: Failed to toggle pin:", result.error);
+    showToast("Failed to toggle pin", { type: "error" });
     return;
   }
   noteStore.setState((state) => {
@@ -204,6 +207,7 @@ async function triggerPin(id: Id) {
       noteIndex: nextNoteIndex,
     };
   });
+  showToast(result.data ? "Note pinned" : "Note unpinned", { type: "success" });
 }
 
 async function triggerDuplicate(id: Id) {
@@ -215,12 +219,13 @@ async function triggerDuplicate(id: Id) {
     );
     return;
   }
-  await handleDuplicateNote(result.data).catch((error: unknown) =>
-    rendererLogger.appError(
+  await handleDuplicateNote(result.data).catch((error: unknown) => {
+    (rendererLogger.appError(
       "[onTriggerDuplicate -> handleDuplicateNote]: Error duplicating Note",
       error,
     ),
-  );
+      showToast("Failed to duplicate note", { type: "error" }));
+  });
 }
 
 export {

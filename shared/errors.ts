@@ -65,15 +65,4 @@ enum AppErrorCode {
   ExportError = "EXPORT_ERROR",
 }
 
-const ERROR_MESSAGES: Record<AppErrorCode, string> = {
-  [AppErrorCode.DBError]: "Failed to access database.",
-  [AppErrorCode.InvalidData]: "Couldn't read the notes' data.",
-  [AppErrorCode.FileWriteError]: "Failed to write file.",
-  [AppErrorCode.RateLimitError]: "Too many attempts. Please wait.",
-  [AppErrorCode.SenderError]: "Action blocked for security.",
-  [AppErrorCode.UnknownError]: "An unexpected error occurred.",
-  [AppErrorCode.CancelledOperation]: "Operation cancelled.",
-  [AppErrorCode.ExportError]: "Export failed.",
-};
-
-export { AppBackendError, AppErrorCode, ERROR_MESSAGES, handleWorkerError, WorkerErrorCode };
+export { AppBackendError, AppErrorCode, handleWorkerError, WorkerErrorCode };

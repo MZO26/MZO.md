@@ -6,7 +6,6 @@ import {
   getNoteById,
   getPendingOpen,
   importNote,
-  showNotification,
   updateNote,
 } from "@/api/api";
 import { appEvents } from "@/api/event-emitter";
@@ -36,6 +35,7 @@ import { DEBOUNCE_MS, UNTAGGED } from "@/utils/constants";
 import { formatLocalDate } from "@/utils/date";
 import { debounce, omitKeys, rendererLogger, withPerformanceLog } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
+import { showToast } from "@/utils/toast";
 import { createGlobalSpinner } from "@/utils/ui";
 import { workOnMarkdownParsing } from "@/utils/workers/worker-init";
 import {
@@ -196,11 +196,13 @@ async function handleImportNote(request: FilePathRequest) {
   }
   const { duplicates, errors } = imported.data.stats;
   const successCount = result.data.length;
-  await showNotification(
-    "Import Complete",
-    `Imported ${successCount} file${successCount === 1 ? "" : "s"}.\n` +
-      `Duplicates skipped: ${duplicates}\n` +
-      `Errors: ${errors}`,
+  showToast(
+    [
+      `Imported ${successCount} file${successCount === 1 ? "" : "s"}.\n` +
+        `Duplicates skipped: ${duplicates}\n` +
+        `Errors: ${errors}`,
+    ].join("\n"),
+    { type: "info" },
   );
   noteStore.setState((state) => {
     const noteIndex = new Map(state.noteIndex);

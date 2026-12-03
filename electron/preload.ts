@@ -1,5 +1,5 @@
 import { IPC_CHANNELS } from "@electron/ipc/ipc-channels";
-import type { MenuType, Notification, Url, ZoomAction } from "@shared/schemas/electron-schema";
+import type { MenuType, Url, ZoomAction } from "@shared/schemas/electron-schema";
 import type { ImagePayload } from "@shared/schemas/image-schema";
 import type {
   CreateNotePayload,
@@ -37,8 +37,6 @@ if (process.contextIsolated) {
     });
     contextBridge.exposeInMainWorld("electronAPI", {
       getPathForFile: (file: File) => webUtils.getPathForFile(file),
-      showNotification: (title: Notification["title"], body: Notification["body"]) =>
-        ipcRenderer.invoke(IPC_CHANNELS.SHOW_NOTIFICATION, title, body),
       setTheme: (theme: Theme, focus?: boolean) =>
         ipcRenderer.invoke(IPC_CHANNELS.SET_THEME, theme, focus),
       windowPin: () => ipcRenderer.invoke(IPC_CHANNELS.APP_PIN),
@@ -81,6 +79,9 @@ if (process.contextIsolated) {
       },
       onTriggerOpenNoteUri: (callback: (id: Id) => void) => {
         subscribe(IPC_CHANNELS.TRIGGER_OPEN_NOTE_URI, callback);
+      },
+      onTriggerCopyNoteUri: (callback: (ids: Id[]) => void) => {
+        subscribe(IPC_CHANNELS.TRIGGER_COPY_NOTE_URI, callback);
       },
       onTriggerCopyRichText: (callback: (ids: Id[]) => void) => {
         subscribe(IPC_CHANNELS.TRIGGER_COPY_RICH_TEXT, callback);

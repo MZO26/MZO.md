@@ -243,7 +243,13 @@ function setUpNoteMenu(win: BrowserWindow, payload: NoteMenuPayload) {
       submenu: [
         {
           label: "Note URI",
-          click: () => void copyNoteLinks(selectedIds),
+          click: () => {
+            void copyNoteLinks(selectedIds).catch((error: unknown) => {
+              mainLogger.appError("[setUpNoteMenu]: Failed to copy note links:", error);
+              return;
+            });
+            win.webContents.send(IPC_CHANNELS.TRIGGER_COPY_NOTE_URI, selectedIds);
+          },
         },
         {
           label: "Rich Text",

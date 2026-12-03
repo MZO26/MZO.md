@@ -1,4 +1,3 @@
-import { showNotification } from "@/api/api";
 import { appEvents } from "@/api/event-emitter";
 import { recreateEditorState } from "@/components/editor/editor-actions";
 import { editorCommands, registerCommands } from "@/components/editor/editor-commands";
@@ -48,6 +47,7 @@ import { debouncedSaveNote, handleSelectNote, waitForFlush } from "@/notes/note-
 import { noteStore, stateStore } from "@/state/state";
 import { NODE_BASELINE, YIELD_MS } from "@/utils/constants";
 import { rendererLogger, sleep } from "@/utils/helpers";
+import { showToast } from "@/utils/toast";
 import { createGlobalSpinner, requireElement } from "@/utils/ui";
 import { isNoteID, type Id, type Note } from "@shared/schemas/note-schema";
 import type { AppSettings } from "@shared/schemas/store-schema";
@@ -295,7 +295,7 @@ async function initEditorContent({ note, editor }: { note: Readonly<Note>; edito
     recreateEditorState(editor, EMPTY_DOC);
     editor.setEditable(false, false);
     updateStats(editor, { override: true });
-    await showNotification("Invalid content detected", "Couldn't load content");
+    showToast(["Invalid content detected", "Couldn't load content"].join("\n"), { type: "error" });
     return false;
   }
 }

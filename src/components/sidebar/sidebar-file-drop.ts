@@ -1,7 +1,7 @@
-import { showNotification } from "@/api/api";
 import { handleImportNote } from "@/notes/note-actions";
 import { MAX_FILE_DROPS } from "@/utils/constants";
 import { createAsyncHandler, getExtension } from "@/utils/helpers";
+import { showToast } from "@/utils/toast";
 import { createGlobalSpinner } from "@/utils/ui";
 import type { FilePathRequest } from "@shared/schemas/request-schema";
 import { ALLOWED_IMPORT_EXTENSIONS } from "@shared/shared-constants";
@@ -50,9 +50,12 @@ function setupSidebarFileDrop(sidebar: HTMLDivElement) {
     setActive(false);
     const files = Array.from(event.dataTransfer?.files ?? []);
     if (files.length > MAX_FILE_DROPS) {
-      await showNotification(
-        "File Drop Limit Exceeded",
-        `You can only drop up to ${MAX_FILE_DROPS} files at once.`,
+      showToast(
+        [
+          "File Drop Limit Exceeded",
+          `You can only drop up to ${MAX_FILE_DROPS} files at once.`,
+        ].join("\n"),
+        { type: "error" },
       );
       return;
     }

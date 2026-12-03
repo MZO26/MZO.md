@@ -5,7 +5,6 @@ const IPC_CHANNELS = {
   OPEN_APP_PATH: "electron:open-app-path",
   SET_THEME: "electron:set-theme",
   APP_PIN: "electron:app-pin",
-  SHOW_NOTIFICATION: "electron:show-notification",
   WRITE_IMAGE: "electron:write-image",
   // settings api
   APP_ZOOM: "setting:app-zoom",
@@ -48,6 +47,7 @@ const IPC_CHANNELS = {
   TRIGGER_OPEN_NOTE_URI: "callback:open-note-uri",
   TRIGGER_COPY_SELECTION_RICH_TEXT: "callback:copy-selection-rich-text",
   TRIGGER_COPY_SELECTION_MARKDOWN: "callback:copy-selection-markdown",
+  TRIGGER_COPY_NOTE_URI: "callback:copy-note-uri",
   TRIGGER_EXTRACT_SELECTION: "callback:trigger-extract",
   // messages
   CONFIRM_FLUSH: "message:confirm-flush",

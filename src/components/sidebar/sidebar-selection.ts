@@ -1,4 +1,4 @@
-import { exportManyNotes, getAllBackup, getManyById, pinMany, showNotification } from "@/api/api";
+import { exportManyNotes, getAllBackup, getManyById, pinMany } from "@/api/api";
 import { getCachedEditorExtensions, getMarkdownManager } from "@/components/editor/editor-actions";
 import { updateSelectionUI } from "@/components/sidebar/sidebar-ui";
 import { getBatchExportContent } from "@/notes/export-actions";
@@ -7,6 +7,7 @@ import { noteStore, stateStore } from "@/state/state";
 import { SIDEBAR_ALL_NOTES_LIMIT } from "@/utils/constants";
 import { confirmWithDialog, rendererLogger } from "@/utils/helpers";
 import { useDialog } from "@/utils/registry";
+import { showToast } from "@/utils/toast";
 import { requireElement } from "@/utils/ui";
 import type { Id } from "@shared/schemas/note-schema";
 import type { ExportRequest } from "@shared/schemas/request-schema";
@@ -60,6 +61,7 @@ async function copyMarkdownSelection(selectedIds: Id[]) {
       "[getAllBackup | getManyById]: Failed to get notes by id:",
       result.error,
     );
+    showToast(["Failed to copy to clipboard", "An error occurred"].join("\n"), { type: "error" });
     return;
   }
   let clipboardLimit = 0;
@@ -79,22 +81,25 @@ async function copyMarkdownSelection(selectedIds: Id[]) {
     clipboardLimit += md.length;
   }
   if (clipboardCandidates.length === 0) {
-    await showNotification("Failed to copy to clipboard", "Note is too long");
+    showToast(["Failed to copy to clipboard", "Note is too long"].join("\n"), { type: "error" });
     return;
   }
   try {
     const markdown = clipboardCandidates.join("\n\n");
     await navigator.clipboard.writeText(markdown);
     if (truncated) {
-      await showNotification(
-        "Copied to clipboard",
-        `Only first ${clipboardCandidates.length} notes copied (size limit reached)`,
+      showToast(
+        [
+          "Copied to clipboard",
+          `Only first ${clipboardCandidates.length} notes copied (size limit reached)`,
+        ].join("\n"),
+        { type: "info" },
       );
     } else {
-      await showNotification("Copied to clipboard", "");
+      showToast("Copied to clipboard", { type: "info" });
     }
   } catch (error) {
-    await showNotification("Failed to copy to clipboard", "");
+    showToast(["Failed to copy to clipboard", "An error occurred"].join("\n"), { type: "error" });
     rendererLogger.appError("[copyMarkdownSelection]: Failed to copy markdown:", error);
   }
 }
@@ -110,6 +115,7 @@ async function copyRichTextSelection(selectedIds: Id[]) {
       "[getAllBackup | getManyById]: Failed to get notes by id:",
       result.error,
     );
+    showToast(["Failed to copy to clipboard", "An error occurred"].join("\n"), { type: "error" });
     return;
   }
   let clipboardLimit = 0;
@@ -132,7 +138,7 @@ async function copyRichTextSelection(selectedIds: Id[]) {
     });
   }
   if (clipboardCandidates.length === 0) {
-    await showNotification("Failed to copy to clipboard", "Note is too long");
+    showToast(["Failed to copy to clipboard", "Note is too long"].join("\n"), { type: "error" });
     return;
   }
   try {
@@ -145,15 +151,14 @@ async function copyRichTextSelection(selectedIds: Id[]) {
       }),
     ]);
     if (truncated) {
-      await showNotification(
-        "Copied to clipboard",
-        `Only first ${clipboardCandidates.length} notes copied (size limit reached)`,
-      );
+      showToast(`Only first ${clipboardCandidates.length} notes copied (size limit reached)`, {
+        type: "info",
+      });
     } else {
-      await showNotification("Copied to clipboard", "");
+      showToast("Copied to clipboard", { type: "info" });
     }
   } catch (error) {
-    await showNotification("Failed to copy to clipboard", "");
+    showToast(["Failed to copy to clipboard", "An error occurred"].join("\n"), { type: "error" });
     rendererLogger.appError("[copyMarkdownSelection]: Failed to copy markdown:", error);
   }
 }
@@ -166,6 +171,7 @@ async function exportSelection(selectedIds: Id[], extension: ExportRequest["exte
       "[exportSelection -> getManyById]: Failed to get notes by id:",
       exportResult.error,
     );
+    showToast("Failed to export selection", { type: "error" });
     return;
   }
   const exportContent = await getBatchExportContent(exportResult.data, extension);
@@ -174,6 +180,7 @@ async function exportSelection(selectedIds: Id[], extension: ExportRequest["exte
       "[exportSelection -> getBatchExportContent]: Failed to get export format",
       exportContent.error,
     );
+    showToast("Failed to export selection", { type: "error" });
     return;
   }
   const result = await exportManyNotes(exportContent.data);
@@ -184,10 +191,7 @@ async function exportSelection(selectedIds: Id[], extension: ExportRequest["exte
     );
     return;
   }
-  await showNotification(
-    "Export Complete",
-    `Exported ${result.data.length} files to .${extension}`,
-  );
+  showToast(`Exported ${result.data.length} files to .${extension}`, { type: "info" });
 }
 
 async function pinSelection(selectedIds: Id[]) {
@@ -195,6 +199,7 @@ async function pinSelection(selectedIds: Id[]) {
   const pinned = await pinMany(selectedIds);
   if (!pinned.success) {
     rendererLogger.appError("[pinSelection -> pinMany]: Failed to toggle pin:", pinned.error);
+    showToast("Failed to pin selection", { type: "error" });
     return;
   }
   const selectedIdSet = new Set(selectedIds);

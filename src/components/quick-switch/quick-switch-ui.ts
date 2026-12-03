@@ -108,10 +108,12 @@ function createOptionEl(
   }
   if (item.section === "images") {
     const thumb = document.createElement("img");
-    thumb.src = `appimg:///${item.hash}`;
-    thumb.alt = "";
-    thumb.loading = "lazy";
-    thumb.decoding = "async";
+    Object.assign(thumb, {
+      src: `appimg:///${item.hash}`,
+      alt: "",
+      loading: "lazy",
+      decoding: "async",
+    });
     element.appendChild(thumb);
   }
   if (item.section === "tag") {

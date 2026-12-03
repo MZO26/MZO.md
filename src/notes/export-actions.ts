@@ -17,6 +17,7 @@ import {
   NODE_BASELINE,
 } from "@/utils/constants";
 import { rendererLogger } from "@/utils/helpers";
+import { showToast } from "@/utils/toast";
 import { AppErrorCode } from "@shared/errors";
 import type { Id, Note } from "@shared/schemas/note-schema";
 import type { ExportRequest } from "@shared/schemas/request-schema";
@@ -116,6 +117,7 @@ async function getBatchExportContent(
       `[getBatchExportContent]: Failed batch export for ${extension.toUpperCase()}:`,
       error,
     );
+    showToast("Failed to export notes. Please try again.", { type: "error" });
     return { success: false, error: AppErrorCode.InvalidData };
   }
 }
@@ -136,6 +138,7 @@ async function getExportContent(
       `[getExportContent]: Failed export for ${extension.toUpperCase()}:`,
       error,
     );
+    showToast("Failed to export note. Please try again.", { type: "error" });
     return { success: false, error: AppErrorCode.InvalidData };
   }
 }

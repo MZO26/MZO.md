@@ -1,4 +1,4 @@
-import type { MenuType, Notification, Url, ZoomAction } from "@shared/schemas/electron-schema";
+import type { MenuType, Url, ZoomAction } from "@shared/schemas/electron-schema";
 import type { ImagePayload } from "@shared/schemas/image-schema";
 import type {
   CreateNotePayload,
@@ -28,10 +28,6 @@ declare global {
     };
     electronAPI: {
       getPathForFile: (file: File) => string;
-      showNotification: (
-        title: Notification["title"],
-        body: Notification["body"],
-      ) => Promise<Result<void>>;
       setTheme: (theme: Theme, focus?: boolean) => Promise<Result<Exclude<Theme, "system">>>;
       windowPin: () => Promise<Result<boolean>>;
       imageWriteMany: (payload: ImagePayload[]) => Promise<Result<string[]>>;
@@ -78,6 +74,7 @@ declare global {
       onTriggerSelect: (callback: (ids: Id[]) => void) => () => void;
       onTriggerCopySelectionRichText: (callback: () => Promise<void>) => () => void;
       onTriggerCopySelectionMarkdown: (callback: () => Promise<void>) => () => void;
+      onTriggerCopyNoteUri: (callback: (ids: Id[]) => void) => () => void;
       onTriggerExtractToNote: (callback: () => Promise<void>) => () => void;
       getRelatedNotes: (id: Id) => Promise<Result<RelatedNotes[]>>;
       getUsedImages: (id: Id) => Promise<Result<string[]>>;
