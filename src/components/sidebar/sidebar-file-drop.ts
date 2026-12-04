@@ -69,7 +69,6 @@ function setupSidebarFileDrop(sidebar: HTMLDivElement) {
     const request: FilePathRequest = {
       source: "external",
       filePaths: Array.from(validFilePaths),
-      checked: false,
     };
     const loading = createGlobalSpinner();
     await loading.wrap(() => handleImportNote(request));

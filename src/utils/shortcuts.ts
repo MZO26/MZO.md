@@ -6,7 +6,7 @@ import { useCore } from "@/utils/registry";
 import type { ShortcutToken } from "@/utils/types";
 import { APP_EVENTS } from "@shared/shared-constants";
 
-const IS_MAC: boolean = window.env.isMac ?? navigator.userAgent.includes("Mac");
+const IS_MAC: boolean = window.envAPI.isMac ?? navigator.userAgent.includes("Mac");
 
 const KEY_LABELS: Record<ShortcutToken, string> = {
   mod: IS_MAC ? "⌘" : "Ctrl",

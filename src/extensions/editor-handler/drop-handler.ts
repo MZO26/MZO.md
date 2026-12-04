@@ -1,4 +1,4 @@
-import { resolveMarkConflicts } from "@/components/editor/editor-actions";
+import { resolveMarkConflicts, unwrap } from "@/components/editor/editor-actions";
 import { isValidExtension } from "@/components/sidebar/sidebar-file-drop";
 import { processAndInsertImages } from "@/extensions/overrides/image/image";
 import { normalizeFileContent } from "@/notes/import-actions";
@@ -8,32 +8,30 @@ import { MAX_BYTES_FILE } from "@shared/shared-constants";
 import { type Editor, Extension, type JSONContent } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 
+async function processSingleFile(file: File): Promise<JSONContent[]> {
+  const extension = getExtension(file.name);
+  if (!isValidExtension(extension) || file.size > MAX_BYTES_FILE) return [];
+  try {
+    const content = await file.text();
+    if (content.length > MAX_DROP_PASTE_CHARACTERS) return [];
+    const json = await normalizeFileContent({
+      fileName: file.name,
+      content,
+      extension,
+    });
+    if (!json) return [];
+    return resolveMarkConflicts(unwrap(json));
+  } catch (error) {
+    rendererLogger.appError(`[processDroppedFiles]: Failed to process ${file.name}:`, error);
+    return [];
+  }
+}
+
 async function processDroppedFiles(editor: Editor, files: File[], pos: number) {
   const nodesToInsert: JSONContent[] = [];
   for (const file of files) {
-    const extension = getExtension(file.name);
-    if (!isValidExtension(extension)) continue;
-    if (file.size > MAX_BYTES_FILE) continue;
-    try {
-      const content = await file.text();
-      if (content.length > MAX_DROP_PASTE_CHARACTERS) continue;
-      const json = await normalizeFileContent({
-        fileName: file.name,
-        content,
-        extension,
-      });
-      if (!json) continue;
-      if (Array.isArray(json)) {
-        nodesToInsert.push(...json);
-      } else if (json.type === "doc" && Array.isArray(json.content)) {
-        const resolved = resolveMarkConflicts(json.content);
-        nodesToInsert.push(...resolved);
-      } else {
-        nodesToInsert.push(json);
-      }
-    } catch (error) {
-      rendererLogger.appError(`[processDroppedFiles]: Failed to process ${file.name}:`, error);
-    }
+    const nodes = await processSingleFile(file);
+    nodesToInsert.push(...nodes);
   }
   if (nodesToInsert.length > 0) {
     const safePos = Math.min(Math.max(0, pos), editor.state.doc.content.size);

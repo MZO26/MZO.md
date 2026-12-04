@@ -66,7 +66,7 @@ function setupSidebarListeners(sidebar: HTMLDivElement, sidebarHeader: HTMLDivEl
     }
     const importBtn = e.target.closest<HTMLButtonElement>(".import-btn");
     if (importBtn) {
-      const request: FilePathRequest = { source: "dialog", checked: false };
+      const request: FilePathRequest = { source: "dialog" };
       const loading = createGlobalSpinner(0);
       await loading.wrap(() => handleImportNote(request));
       return;

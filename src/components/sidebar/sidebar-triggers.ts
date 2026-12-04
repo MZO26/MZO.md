@@ -19,40 +19,7 @@ import { showToast } from "@/utils/toast";
 import { requireElement } from "@/utils/ui";
 import type { Id } from "@shared/schemas/note-schema";
 import type { ExportRequest } from "@shared/schemas/request-schema";
-import { TABLE_ACTIONS } from "@shared/shared-constants";
-import type { TableAction } from "@shared/shared-types";
 import { generateHTML } from "@tiptap/core";
-
-function triggerTableMenu(action: TableAction) {
-  const { editor } = useCore("editor");
-  const chain = editor.chain().focus();
-  switch (action) {
-    case TABLE_ACTIONS.ADD_ROW_BEFORE:
-      chain.addRowBefore().run();
-      break;
-    case TABLE_ACTIONS.ADD_ROW_AFTER:
-      chain.addRowAfter().run();
-      break;
-    case TABLE_ACTIONS.ADD_COLUMN_BEFORE:
-      chain.addColumnBefore().run();
-      break;
-    case TABLE_ACTIONS.ADD_COLUMN_AFTER:
-      chain.addColumnAfter().run();
-      break;
-    case TABLE_ACTIONS.DELETE_ROW:
-      chain.deleteRow().run();
-      break;
-    case TABLE_ACTIONS.DELETE_COLUMN:
-      chain.deleteColumn().run();
-      break;
-    case TABLE_ACTIONS.DELETE_TABLE:
-      chain.deleteTable().run();
-      break;
-    default:
-      action satisfies never;
-      break;
-  }
-}
 
 async function triggerSingleExport(id: Id, extension: ExportRequest["extension"]) {
   const result = await getExportContent(id, extension);
@@ -239,5 +206,4 @@ export {
   triggerPin,
   triggerSingleDelete,
   triggerSingleExport,
-  triggerTableMenu,
 };

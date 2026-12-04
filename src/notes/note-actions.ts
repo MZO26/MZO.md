@@ -160,8 +160,8 @@ async function handleCreateNote(
  * @param request - File path(s) and source context for the import.
  *
  * @example
- * await handleImportNote({ source: "dialog", filePaths: ["/path/to/note.md"], checked: true });
- * await handleImportNote({ source: "external", filePaths: ["/a.md", "/b.md"], checked: false });
+ * await handleImportNote({ source: "dialog", filePaths: ["/path/to/note.md"] });
+ * await handleImportNote({ source: "external", filePaths: ["/a.md", "/b.md"] });
  */
 
 async function handleImportNote(request: FilePathRequest) {
@@ -171,7 +171,6 @@ async function handleImportNote(request: FilePathRequest) {
       : {
           source: "external",
           filePaths: request.filePaths,
-          checked: request.checked,
         },
   );
   if (!imported.success) {
@@ -179,6 +178,7 @@ async function handleImportNote(request: FilePathRequest) {
       "[handleImportNote -> importNote]: Failed to import note:",
       imported.error,
     );
+    showToast("Failed to process imported content", { type: "error" });
     return;
   }
   const processedPayloads = await setImportedContent(imported.data.data);
@@ -187,11 +187,13 @@ async function handleImportNote(request: FilePathRequest) {
       "[handleImportNote -> setImportedContent]: Failed to process import payload:",
       processedPayloads.error,
     );
+    showToast("Failed to process imported content", { type: "error" });
     return;
   }
   const result = await createManyNotes(processedPayloads.data);
   if (!result.success) {
     rendererLogger.appError("[handleImportNote]: Failed to create imported notes:", result.error);
+    showToast("Failed to import notes", { type: "error" });
     return;
   }
   const { duplicates, errors } = imported.data.stats;
@@ -729,6 +731,7 @@ async function handleDuplicateNote(note: Readonly<Note>) {
       "[handleDuplicateNote]: Failed to create duplicate note:",
       result.error,
     );
+    showToast("Failed to duplicate note", { type: "error" });
     return;
   }
   noteStore.setState((state) => ({

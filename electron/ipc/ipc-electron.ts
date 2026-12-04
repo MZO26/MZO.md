@@ -12,15 +12,11 @@ import {
 } from "@electron/ipc/ipc-validation";
 import { getTitleBarOverlay, initTheme } from "@electron/titlebar";
 import { AppBackendError, AppErrorCode } from "@shared/errors";
-import {
-  ExternalUrlSchema,
-  MenuTypeSchema,
-  NotificationSchema,
-} from "@shared/schemas/electron-schema";
+import { ExternalUrlSchema, MenuTypeSchema } from "@shared/schemas/electron-schema";
 import { ImagePayloadsSchema } from "@shared/schemas/image-schema";
 import { NoteMenuPayloadSchema } from "@shared/schemas/note-schema";
 import { StoreSchema } from "@shared/schemas/store-schema";
-import { app, BrowserWindow, ipcMain, Notification, shell } from "electron";
+import { app, BrowserWindow, ipcMain, shell } from "electron";
 
 function registerElectronIpc() {
   ipcMain.on(
@@ -116,20 +112,6 @@ function registerElectronIpc() {
         });
       }
       return nextState;
-    }),
-  );
-
-  ipcMain.handle(
-    IPC_CHANNELS.SHOW_NOTIFICATION,
-    withErrorHandling((e, title: unknown, body: unknown) => {
-      validateSender(e);
-      if (!checkRateLimit(IPC_CHANNELS.SHOW_NOTIFICATION, LIMITS.READ_LIGHT))
-        throw new AppBackendError(AppErrorCode.RateLimitError);
-      const validNotif = validation(NotificationSchema, { title, body });
-      if (Notification.isSupported()) {
-        const notif = new Notification(validNotif);
-        notif.show();
-      }
     }),
   );
 

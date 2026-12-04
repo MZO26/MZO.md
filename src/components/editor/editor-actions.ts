@@ -244,6 +244,12 @@ function resolveMarkConflicts(nodes: JSONContent[]): JSONContent[] {
   });
 }
 
+function unwrap(json: JSONContent | JSONContent[]): JSONContent[] {
+  if (Array.isArray(json)) return json;
+  if (json.type === "doc" && Array.isArray(json.content)) return json.content;
+  return [json];
+}
+
 function isNode(val: unknown): val is JSONContent {
   return (
     typeof val === "object" &&
@@ -281,7 +287,8 @@ function tryParse(doc: JSONContent | null, schema: Schema): PMNode | null {
     const node = schema.nodeFromJSON(doc);
     node.check();
     return node;
-  } catch {
+  } catch (error) {
+    rendererLogger.devLog("[tryParse]: Schema validation failed:", error);
     return null;
   }
 }
@@ -383,4 +390,5 @@ export {
   recreateEditorState,
   resolveMarkConflicts,
   setSelection,
+  unwrap,
 };

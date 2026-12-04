@@ -3,6 +3,7 @@ import { truncateTitle } from "@/components/editor/editor-generators";
 import type { QuickSwitchState } from "@/components/quick-switch/quick-switch-init";
 import { scrollItemIntoView } from "@/components/quick-switch/quick-switch-navigation";
 import { applyView, restoreSidebarScope } from "@/components/sidebar/sidebar-views";
+import { findImagePosByHash } from "@/extensions/overrides/image/image";
 import { handleCreateNote, handleSelectNote } from "@/notes/note-actions";
 import { EXPORT_KEYS } from "@/settings/setting-actions";
 import { settingsCommands } from "@/settings/settings-commands";
@@ -13,8 +14,6 @@ import { IS_MAC, KEY_LABELS } from "@/utils/shortcuts";
 import type { QuickSwitchDisplayBadge, Sections, ShortcutToken } from "@/utils/types";
 import { createGlobalSpinner, createInfoSpan, createTooltipContent } from "@/utils/ui";
 import type { Id } from "@shared/schemas/note-schema";
-
-const IMG_PREFIX = "appimg:///";
 
 function getSectionLabel(section: Sections, count: Record<Sections, number>) {
   switch (section) {
@@ -153,21 +152,9 @@ async function selectActive(
     }
     case "images": {
       const { editor } = useCore("editor");
-      const targetHash = selected.title;
-      let foundPos: number | null = null;
-      editor.state.doc.descendants((node, pos) => {
-        if (foundPos !== null) return false;
-        if (node.type.name !== "image") return true;
-        const src = node.attrs["src"];
-        if (typeof src !== "string") return false;
-        const hash = src.startsWith(IMG_PREFIX) ? src.slice(IMG_PREFIX.length) : undefined;
-        if (hash === targetHash) {
-          foundPos = pos;
-        }
-        return false;
-      });
-      if (foundPos !== null) {
-        editor.chain().focus().setNodeSelection(foundPos).scrollIntoView().run();
+      const pos = findImagePosByHash(editor, selected.hash);
+      if (pos !== null) {
+        editor.chain().focus().setNodeSelection(pos).scrollIntoView().run();
       }
       return;
     }

@@ -88,6 +88,7 @@ npm install
 | <kbd>Mod</kbd> + <kbd>I</kbd>                          | `*text*`     | Italic                   |
 | <kbd>Mod</kbd> + <kbd>S</kbd>                          | `~~text~~`   | Strikethrough            |
 | <kbd>Mod</kbd> + <kbd>H</kbd>                          | `==text==`   | Highlight                |
+| <kbd>Mod</kbd> + <kbd>U</kbd>                          | `++text++`   | Underline                |
 | <kbd>Mod</kbd> + <kbd>E</kbd>                          | `` `code` `` | Inline code              |
 | <kbd>Mod</kbd> + <kbd>,</kbd>                          | `~text~`     | Subscript                |
 | <kbd>Mod</kbd> + <kbd>.</kbd>                          | `^text^`     | Superscript              |

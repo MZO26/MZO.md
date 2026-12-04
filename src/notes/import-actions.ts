@@ -1,4 +1,9 @@
-import { ensureEditorDoc, getCachedEditorExtensions } from "@/components/editor/editor-actions";
+import {
+  ensureEditorDoc,
+  getCachedEditorExtensions,
+  resolveMarkConflicts,
+  unwrap,
+} from "@/components/editor/editor-actions";
 import {
   snippetGenerator,
   textConverter,
@@ -65,11 +70,18 @@ async function setImportedContent(files: ImportContent[]): Promise<Result<Create
         );
         continue;
       }
-      const text = generateText(json, extensions);
+      const sanitizedContent = ensureEditorDoc(resolveMarkConflicts(unwrap(json)));
+      if (!sanitizedContent) {
+        rendererLogger.appError(
+          `[setImportedContent]: Skipping file (${file.extension}), ensureEditorDoc returned undefined.\nContent length: ${content?.length}`,
+        );
+        continue;
+      }
+      const text = generateText(sanitizedContent, extensions);
       const payload: CreateNotePayload = {
         title: titleGenerator(json),
         snippet: snippetGenerator(json),
-        content: json,
+        content: sanitizedContent,
         plain_text: text,
         ...walkDoc(json),
         pinned: false,

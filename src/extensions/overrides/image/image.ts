@@ -6,12 +6,34 @@ import { compressImageInWorker } from "@/utils/workers/worker-init";
 import type { ImagePayload } from "@shared/schemas/image-schema";
 import type { Editor, JSONContent } from "@tiptap/core";
 
+const IMG_HASH_REGEX = /^appimg:\/\/\/([a-f0-9]{64})(?:\.[a-z0-9]+)?$/i;
+
 function stripRemoteImages(html: string): string {
   const doc = getDomParser().parseFromString(html, "text/html");
   for (const img of doc.querySelectorAll("img")) {
     if (/^https?:\/\//i.test(img.getAttribute("src") ?? "")) img.remove();
   }
   return doc.body.innerHTML;
+}
+
+function findImagePosByHash(editor: Editor, rawHash: string): number | null {
+  let foundPos: number | null = null;
+  const targetHash = rawHash.replace(/\.[a-z0-9]+$/i, "");
+  editor.state.doc.descendants((node, pos) => {
+    if (foundPos !== null) return false;
+    if (node.type.name !== "image") return true;
+    const src = node.attrs["src"];
+    if (typeof src !== "string") return false;
+    const match = IMG_HASH_REGEX.exec(src)?.[1];
+    if (!match) return false;
+    rendererLogger.devLog("[selectActive]: Extracted hash from image node:", match);
+    if (match === targetHash) {
+      rendererLogger.devLog("[selectActive]: Found matching image node at position:", pos);
+      foundPos = pos;
+    }
+    return false;
+  });
+  return foundPos;
 }
 
 async function processAndInsertImages(files: File[], editor: Editor, dropPos: number) {
@@ -91,4 +113,4 @@ function promptImageUpload(editor: Editor) {
   input.click();
 }
 
-export { processAndInsertImages, promptImageUpload, stripRemoteImages };
+export { findImagePosByHash, processAndInsertImages, promptImageUpload, stripRemoteImages };
