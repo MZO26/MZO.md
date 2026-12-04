@@ -132,10 +132,10 @@ const editorCommands: Record<EditorEventStrings, EditorCommands> = {
   "editor:callout-danger": setCallout("danger"),
   "editor:callout-info": setCallout("info"),
   "editor:mermaid-block": {
-    run: (editor: Editor) => {
+    run: (editor) => {
       return editor.chain().focus().toggleCodeBlock({ language: "mermaid" }).run();
     },
-    isActive: (editor: Editor) => editor.isActive("codeBlock", { language: "mermaid" }),
+    isActive: (editor) => editor.isActive("codeBlock", { language: "mermaid" }),
     label: "MERMAID_BlOCK",
   },
 };

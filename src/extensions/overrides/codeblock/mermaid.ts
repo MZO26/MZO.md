@@ -208,13 +208,20 @@ export const MermaidBlock = CodeBlockLowlight.extend({
       const selectionHandler = () => {
         const pos = getPos();
         if (typeof pos !== "number") return;
-        editor
-          .chain()
-          .focus()
-          .setTextSelection(pos + 1)
-          .run();
+        const editorWrapper = editor.view.dom.parentElement;
+        if (!editorWrapper) return;
+        editor.view.dom.focus({ preventScroll: true });
+        editor.commands.setTextSelection(pos + 1);
+        requestAnimationFrame(() => {
+          const wrapperRect = editorWrapper.getBoundingClientRect();
+          const domRect = dom.getBoundingClientRect();
+          const isOutOfView = domRect.top < wrapperRect.top || domRect.bottom > wrapperRect.bottom;
+          if (!isOutOfView) return;
+          const topOffset = Math.max(16, (wrapperRect.height - domRect.height) / 2);
+          editorWrapper.scrollTop += domRect.top - wrapperRect.top - topOffset;
+        });
       };
-      preview.addEventListener("click", selectionHandler);
+      preview.addEventListener("mousedown", selectionHandler);
       const updateVisibility = () => {
         const { currentNode, isEditing } = nvState;
         const isMermaid = isMermaidBlock(currentNode);

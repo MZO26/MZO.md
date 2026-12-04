@@ -285,7 +285,8 @@ function setupEditorListeners(editorWrapper: HTMLDivElement, editor: Editor) {
 
 async function initEditorContent({ note, editor }: { note: Readonly<Note>; editor: Editor }) {
   try {
-    if (note.content.content && note.content.content.length > NODE_BASELINE) await sleep(YIELD_MS);
+    const doc = note.content.content;
+    if (doc && doc.length > NODE_BASELINE) await sleep(YIELD_MS);
     recreateEditorState(editor, note.content);
     resolveDocLinks(editor);
     updateStats(editor);

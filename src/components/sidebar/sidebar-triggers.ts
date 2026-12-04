@@ -217,6 +217,7 @@ async function triggerDuplicate(id: Id) {
       "[onTriggerDuplicate]: Failed to fetch note for duplication:",
       result.error,
     );
+    showToast("Failed to duplicate note", { type: "error" });
     return;
   }
   await handleDuplicateNote(result.data).catch((error: unknown) => {
