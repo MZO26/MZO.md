@@ -3,6 +3,8 @@ import type { JSONContent } from "@tiptap/core";
 
 const MAX_BYTES_FILE = 4 * 1024 * 1024;
 
+const ONE_MINUTE = 60_000;
+
 const MAX_CHARACTERS = 4_000_000;
 
 const MAX_SEARCH_LENGTH = 100;
@@ -161,6 +163,7 @@ export {
   MAX_CHARACTERS,
   MAX_SEARCH_LENGTH,
   MIN_SEARCH_LENGTH,
+  ONE_MINUTE,
   SETTING_EVENTS,
   TABLE_ACTIONS,
   UNTITLED,

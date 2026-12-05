@@ -11,7 +11,7 @@ import {
   createAsyncHandler,
   debounce,
   rendererLogger,
-  waitForPaint,
+  waitForAnimations,
 } from "@/utils/helpers";
 import { useDialog } from "@/utils/registry";
 import type { ImageItem, QuickSwitchDisplayBadge } from "@/utils/types";
@@ -65,8 +65,8 @@ function initQuickSwitcher(editor: Editor) {
     await closeOtherDialogs(switchDialog);
     switchDialog.showModal();
     // wait for visibility transition to focus correctly
-    await waitForPaint(3);
-    switchListSearchInput.focus();
+    await waitForAnimations(switchDialog);
+    if (switchDialog.open) switchListSearchInput.focus();
   }
 
   const unsubAppEvents = appEvents.on(
@@ -85,6 +85,7 @@ function initQuickSwitcher(editor: Editor) {
     const isCtrlP = (event.ctrlKey || event.metaKey) && (event.key === "p" || event.key === "P");
     if (isEscape || isCtrlP) {
       event.preventDefault();
+      if (event.repeat) return;
       void toggleSwitcher().catch(rendererLogger.appError);
     }
   };

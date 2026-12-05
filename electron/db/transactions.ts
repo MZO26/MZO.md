@@ -304,7 +304,7 @@ class Transactions {
         $image_hash: JSON.stringify([...diff]),
       });
     }
-    return { result, diff: diff ?? new Set() };
+    return { result, diff };
   }
 
   public safeUpdate(params: UpdateTransaction): {

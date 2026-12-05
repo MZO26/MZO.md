@@ -25,7 +25,7 @@ function getCursorDecoration(state: EditorState): DecorationSet {
 }
 
 const SelectionHighlight = Extension.create({
-  name: "selectionHighlight",
+  name: "selection-highlight",
 
   addProseMirrorPlugins() {
     return [

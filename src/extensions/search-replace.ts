@@ -1,4 +1,5 @@
 import { isMermaidBlock, MermaidState } from "@/extensions/overrides/codeblock/mermaid";
+import { withRafSchedule } from "@/utils/helpers";
 import { MAX_SEARCH_LENGTH } from "@shared/shared-constants";
 import { Extension, type CommandProps } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -39,7 +40,7 @@ declare module "@tiptap/core" {
   }
 }
 
-const docSearchKey = new PluginKey<DecorationSet>("docSearch");
+const docSearchKey = new PluginKey<DecorationSet>("doc-search");
 
 const createDecorations = (
   doc: EditorState["doc"],
@@ -144,29 +145,30 @@ const getMatchesAndDecorations = (
   };
 };
 
-const scrollMatchIntoView = (editor: CommandProps["editor"], pos: number) => {
-  requestAnimationFrame(() => {
-    const scrollContainer = editor.view.dom.parentElement;
-    if (!scrollContainer) return;
-    const coords = editor.view.coordsAtPos(pos);
-    const containerRect = scrollContainer.getBoundingClientRect();
-    const padding = 60;
-    const isVisible =
-      coords.top >= containerRect.top + padding && coords.bottom <= containerRect.bottom - padding;
-    if (!isVisible) {
-      const matchCenter = (coords.top + coords.bottom) / 2;
-      const containerCenter = containerRect.top + containerRect.height / 2;
-      scrollContainer.scrollTop += matchCenter - containerCenter;
-    }
-    const $pos = editor.state.doc.resolve(pos);
-    // check resolved pos to get mermaid block matching
-    // and not text-node
-    if (isMermaidBlock($pos.parent)) {
-      MermaidState.docSearchActive = true;
-      editor.chain().focus().setTextSelection(pos).run();
-    }
-  });
-};
+// schedule raf to always scroll to up to date matches
+const scrollMatchIntoView = withRafSchedule((editor: CommandProps["editor"], pos: number) => {
+  if (pos < 0 || pos > editor.state.doc.content.size) return;
+  const scrollContainer = editor.view.dom.parentElement;
+  if (!scrollContainer) return;
+  const coords = editor.view.coordsAtPos(pos);
+  const containerRect = scrollContainer.getBoundingClientRect();
+  const padding = 60;
+  const isVisible =
+    coords.top >= containerRect.top + padding && coords.bottom <= containerRect.bottom - padding;
+  if (!isVisible) {
+    const matchCenter = (coords.top + coords.bottom) / 2;
+    const containerCenter = containerRect.top + containerRect.height / 2;
+    scrollContainer.scrollTop += matchCenter - containerCenter;
+  }
+  const $pos = editor.state.doc.resolve(pos);
+  // check resolved pos to get mermaid block matching
+  // and not text-node
+  if (isMermaidBlock($pos.parent)) {
+    MermaidState.docSearchActive = true;
+    // don't give focus to mermaid blocks
+    editor.commands.setTextSelection(pos);
+  }
+});
 
 export const DocSearch = Extension.create<DocSearchOptions, DocSearchStorage>({
   name: "docSearch",
@@ -212,6 +214,7 @@ export const DocSearch = Extension.create<DocSearchOptions, DocSearchStorage>({
             storage.replacement = "";
             storage.results = [];
             storage.activeIndex = -1;
+            scrollMatchIntoView.cancel();
             tr.setMeta("docSearchRefresh", "clear").setMeta("addToHistory", false);
             MermaidState.docSearchActive = false;
           }

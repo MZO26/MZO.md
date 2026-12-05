@@ -6,7 +6,7 @@ import { ALLOWED_TYPES, MAX_DROP_LENGTH, MAX_DROP_PASTE_CHARACTERS } from "@/uti
 import { getExtension, rendererLogger } from "@/utils/helpers";
 import { MAX_BYTES_FILE } from "@shared/shared-constants";
 import { type Editor, Extension, type JSONContent } from "@tiptap/core";
-import { Plugin } from "@tiptap/pm/state";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 
 async function processSingleFile(file: File): Promise<JSONContent[]> {
   const extension = getExtension(file.name);
@@ -40,13 +40,14 @@ async function processDroppedFiles(editor: Editor, files: File[], pos: number) {
 }
 
 export const DropHandler = Extension.create({
-  name: "dropHandler",
+  name: "drop-handler",
 
   addProseMirrorPlugins() {
     const editor = this.editor;
 
     return [
       new Plugin({
+        key: new PluginKey("drop-handler"),
         props: {
           handleDrop(view, event, _slice, moved) {
             if (moved) return false;

@@ -5,7 +5,7 @@ import { Extension } from "@tiptap/core";
 import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
-const noteMetaKey = new PluginKey<DecorationSet>("noteMeta");
+const noteMetaKey = new PluginKey<DecorationSet>("note-meta");
 
 interface TaskInfo {
   tasks: number;
@@ -94,7 +94,7 @@ function createNoteInfoDecoration(state: EditorState, oldSet?: DecorationSet): D
 }
 
 export const NoteInfoWidget = Extension.create({
-  name: "noteInfo",
+  name: "note-info",
 
   addProseMirrorPlugins() {
     return [

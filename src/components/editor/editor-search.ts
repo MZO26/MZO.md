@@ -171,10 +171,10 @@ function initEditorSearch(editorWrapper: HTMLDivElement) {
   };
 
   const searchInputEditorKeydownHandler = (event: KeyboardEvent) => {
-    if (event.repeat) return;
     if (event.key === "Enter") {
       event.preventDefault();
       event.stopPropagation();
+      if (event.repeat) return;
       debouncedSearch.cancel();
       const currentVal = searchInputEditor.value.trim();
       if (currentVal !== esState.query) {
@@ -186,20 +186,22 @@ function initEditorSearch(editorWrapper: HTMLDivElement) {
     } else if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
+      if (event.repeat) return;
       debouncedSearch.cancel();
       changeDisplay("clear", esState);
     }
   };
 
   const replaceInputEditorKeydownHandler = (event: KeyboardEvent) => {
-    if (event.repeat) return;
     if (event.key === "Enter") {
       event.preventDefault();
+      if (event.repeat) return;
       const isMod = event.metaKey || event.ctrlKey;
       triggerReplace(event.altKey && isMod ? "replace-all" : "replace-one");
     } else if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
+      if (event.repeat) return;
       debouncedSearch.cancel();
       changeDisplay("clear", esState);
     }

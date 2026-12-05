@@ -1,6 +1,7 @@
 import { setUpEditorMenu } from "@electron/context-menu";
 import db from "@electron/db/database";
 import { initBackupScheduler } from "@electron/fs/fs-backup";
+import { imageSweep } from "@electron/fs/fs-image";
 import { setupGlobalErrorHandling } from "@electron/handler/global-handler";
 import { handleUrl, LinkAppState, PROTOCOL } from "@electron/handler/link-handler";
 import {
@@ -211,6 +212,12 @@ app
     handleUrl(win, LinkAppState.pendingUrl ?? url ?? "");
     const backupDir = path.join(app.getPath("userData"), "Backups");
     initBackupScheduler(backupDir);
+    setTimeout(() => {
+      mainLogger.devLog("Starting image sweep...");
+      imageSweep().catch((error: unknown) => {
+        mainLogger.appError("Error during image-sweep", error);
+      });
+    }, 5000).unref();
     nativeTheme.on("updated", () => {
       const theme = settingsService.get("theme");
       onOSThemeChange(theme);

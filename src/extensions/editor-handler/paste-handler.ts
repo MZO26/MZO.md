@@ -14,14 +14,14 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import DOMPurify from "dompurify";
 
 export const PasteHandler = Extension.create({
-  name: "PasteHandler",
+  name: "paste-handler",
 
   addProseMirrorPlugins() {
     const editor = this.editor;
 
     return [
       new Plugin({
-        key: new PluginKey("pasteHandler"),
+        key: new PluginKey("paste-handler"),
         props: {
           handlePaste(view, event) {
             if (view.state.selection.$from.parent.type.spec.code) return false;

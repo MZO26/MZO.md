@@ -15,7 +15,7 @@ export interface TocSelectedHeadingStorage {
 
 type PluginMeta = { clear: true } | { from: number; to: number; clear?: false };
 
-const tocSelectedHeadingKey = new PluginKey<DecorationSet>("tocSelectedHeading");
+const tocSelectedHeadingKey = new PluginKey<DecorationSet>("toc-selected-heading");
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {

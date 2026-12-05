@@ -60,6 +60,8 @@ class AppDB {
   private getManyTagsStmt!: StatementSync;
   private getManyLinksStmt!: StatementSync;
   private getImagesStmt!: StatementSync;
+  private getAllImagesStmt!: StatementSync;
+  private checkForExistenceStmt!: StatementSync;
   private togglePinStmt!: StatementSync;
   private toggleManyPinStmt!: StatementSync;
   private updateStoreStmt!: StatementSync;
@@ -174,6 +176,16 @@ class AppDB {
       SELECT note_id, image_hash
       FROM note_images
       WHERE note_id = $note_id
+    `);
+    this.getAllImagesStmt = db.prepare(`
+      SELECT DISTINCT image_hash
+      FROM note_images
+    `);
+    this.checkForExistenceStmt = db.prepare(`
+      SELECT 1 
+      FROM note_images 
+      WHERE image_hash = $image_hash
+      LIMIT 1  
     `);
     this.getRelatedNotesStmt = db.prepare(`
       SELECT n.id, n.title, 
@@ -577,6 +589,20 @@ class AppDB {
       $note_id: id,
     }) as ImageRow[];
     return row.map((r) => validation(ImageRowSchema, r).image_hash);
+  }
+
+  public getAllImages() {
+    const rows = this.getAllImagesStmt.all() as Pick<ImageRow, "image_hash">[];
+    const known = new Set<string>(
+      rows.map((r) => validation(ImageRowSchema.omit({ note_id: true }), r).image_hash),
+    );
+    return known;
+  }
+
+  public checkForExistence(hash: string) {
+    const row = this.checkForExistenceStmt.get({ $image_hash: hash });
+    if (row !== undefined) return true;
+    return false;
   }
 
   public checkForNotes(ids: Id[]) {

@@ -48,25 +48,26 @@ const CustomHeading = Heading.extend({
 });
 
 const TitleEnforcer = Extension.create({
-  name: "titleEnforcer",
+  priority: 50,
+  name: "title-enforcer",
   addProseMirrorPlugins() {
     return [
       new Plugin({
+        key: new PluginKey("title-enforcer"),
         appendTransaction(_, oldState, newState) {
           if (oldState.doc === newState.doc) return null;
           const firstNode = newState.doc.firstChild;
           const headingType = newState.schema.nodes["heading"];
+          const paragraphType = newState.schema.nodes["paragraph"];
           if (!firstNode || !headingType) return null;
           if (firstNode.type !== headingType) {
-            const tr = newState.tr;
-            const canConvert = firstNode.isTextblock && headingType.validContent(firstNode.content);
-            if (canConvert) {
-              tr.setBlockType(0, firstNode.nodeSize - 2, headingType, {
-                level: 1,
-              });
+            const tr = newState.tr.setMeta("addToHistory", false);
+            const isEmptyParagraph =
+              firstNode.type === paragraphType && firstNode.content.size === 0;
+            if (isEmptyParagraph) {
+              tr.setNodeMarkup(0, headingType, { level: 1 });
             } else {
-              const emptyHeading = headingType.create({ level: 1 });
-              tr.insert(0, emptyHeading);
+              tr.insert(0, headingType.create({ level: 1 }));
             }
             return tr;
           }

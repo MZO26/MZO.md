@@ -17,8 +17,8 @@ export interface AutocompleteState {
   title: string;
 }
 
-const autocompleteKey = new PluginKey<AutocompleteState>("wikilinkAutocomplete");
-const wikilinkClickHandlerKey = new PluginKey("wikilinkClickHandler");
+const autocompleteKey = new PluginKey<AutocompleteState>("wikilink-autocomplete");
+const wikilinkClickHandlerKey = new PluginKey("wikilink-click-handler");
 
 const WikilinkHandler = WikiLink.extend({
   priority: 150,

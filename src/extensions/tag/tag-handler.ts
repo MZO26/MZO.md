@@ -17,7 +17,7 @@ export interface TagAutocompleteState {
 }
 
 const tagAutocompleteKey = new PluginKey<TagAutocompleteState>("tagAutocomplete");
-const tagClickHandlerKey = new PluginKey("tagClickHandler");
+const tagClickHandlerKey = new PluginKey("tag-click-handler");
 
 const NoteTagHandler = NoteTag.extend({
   priority: 150,

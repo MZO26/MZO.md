@@ -98,12 +98,6 @@ function createAsyncHandler<T extends Event>(
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function waitForPaint(frames = 2): Promise<void> {
-  for (let i = 0; i < frames; i++) {
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  }
-}
-
 /**
  * Wraps an async function with performance timing logs (dev-only).
  *
@@ -368,7 +362,6 @@ export {
   showDialog,
   sleep,
   waitForAnimations,
-  waitForPaint,
   withLatestGuard,
   withPerformanceLog,
   withRafSchedule,

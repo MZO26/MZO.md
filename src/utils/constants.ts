@@ -177,7 +177,7 @@ const EDITOR_WIDTH_LABELS = {
 
 const EDITOR_WIDTH = ["comfortable", "normal", "wide"] as const;
 
-const NOTE_SECTION = ["search", "recent", "backlink", "outgoing", "related"] as const;
+const NOTE_SECTION = ["search", "recent", "backlink", "outgoing", "related", "create"] as const;
 
 export {
   ALLOWED_TYPES,

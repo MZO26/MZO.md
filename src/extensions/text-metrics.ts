@@ -35,7 +35,7 @@ const getTextMetrics = (editor: Editor): CountState =>
   key.getState(editor.state) ?? { characters: 0, words: 0 };
 
 const TextMetrics = Extension.create<TextMetricsOptions>({
-  name: "textMetrics",
+  name: "text-metrics",
 
   addOptions() {
     return {
@@ -113,7 +113,7 @@ function getSelectionDecoration(state: EditorState): DecorationSet {
 }
 
 const SelectionMetrics = Extension.create({
-  name: "selectionMetrics",
+  name: "selection-metrics",
 
   addProseMirrorPlugins() {
     return [

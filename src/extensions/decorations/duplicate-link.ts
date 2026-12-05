@@ -107,10 +107,10 @@ function createDuplicateDecoration(state: EditorState): DecorationSet {
   );
 }
 
-const duplicateLinkKey = new PluginKey<DecorationSet>("duplicateLink");
+const duplicateLinkKey = new PluginKey<DecorationSet>("duplicate-link");
 
 export const DuplicateLinkWidget = Extension.create({
-  name: "duplicateLinkWidget",
+  name: "duplicate-link-widget",
 
   addProseMirrorPlugins() {
     return [

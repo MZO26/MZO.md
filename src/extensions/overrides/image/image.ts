@@ -3,10 +3,8 @@ import { getDomParser } from "@/components/editor/editor-actions";
 import { ALLOWED_TYPES, MAX_SIZE, MIME_TO_EXT } from "@/utils/constants";
 import { rendererLogger } from "@/utils/helpers";
 import { compressImageInWorker } from "@/utils/workers/worker-init";
-import type { ImagePayload } from "@shared/schemas/image-schema";
+import { IMG_URL_REGEX, type ImagePayload } from "@shared/schemas/image-schema";
 import type { Editor, JSONContent } from "@tiptap/core";
-
-const IMG_HASH_REGEX = /^appimg:\/\/\/([a-f0-9]{64})(?:\.[a-z0-9]+)?$/i;
 
 function stripRemoteImages(html: string): string {
   const doc = getDomParser().parseFromString(html, "text/html");
@@ -24,7 +22,7 @@ function findImagePosByHash(editor: Editor, rawHash: string): number | null {
     if (node.type.name !== "image") return true;
     const src = node.attrs["src"];
     if (typeof src !== "string") return false;
-    const match = IMG_HASH_REGEX.exec(src)?.[1];
+    const match = IMG_URL_REGEX.exec(src)?.[1];
     if (!match) return false;
     rendererLogger.devLog("[selectActive]: Extracted hash from image node:", match);
     if (match === targetHash) {
