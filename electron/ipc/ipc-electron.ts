@@ -1,4 +1,4 @@
-import { setUpNoteMenu, setUpTableMenu } from "@electron/context-menu";
+import { buildContextMenu } from "@electron/context-menu";
 import { handleImageWriteMany } from "@electron/fs/fs-image";
 import { serializeArg, writeErrorLog } from "@electron/fs/fs-log";
 import { processUrl } from "@electron/handler/navigation-handler";
@@ -13,25 +13,28 @@ import {
 } from "@electron/ipc/ipc-validation";
 import { getTitleBarOverlay, initTheme } from "@electron/titlebar";
 import { AppBackendError, AppErrorCode } from "@shared/errors";
-import { ExternalUrlSchema, MenuTypeSchema } from "@shared/schemas/electron-schema";
+import { ExternalUrlSchema, isMenuType } from "@shared/schemas/electron-schema";
 import { ImagePayloadsSchema } from "@shared/schemas/image-schema";
-import { NoteMenuPayloadSchema } from "@shared/schemas/note-schema";
 import { StoreSchema } from "@shared/schemas/store-schema";
 import { app, BrowserWindow, ipcMain, shell } from "electron";
 
 function registerElectronIpc() {
   ipcMain.on(IPC_CHANNELS.SHOW_CONTEXT_MENU, (e, type: unknown, payload: unknown) => {
-    validateSender(e);
-    if (!checkRateLimit(IPC_CHANNELS.SHOW_CONTEXT_MENU, LIMITS.READ_LIGHT))
-      throw new AppBackendError(AppErrorCode.RateLimitError);
-    const validMenuType = validation(MenuTypeSchema, type);
+    try {
+      validateSender(e);
+    } catch {
+      return;
+    }
+    if (!checkRateLimit(IPC_CHANNELS.SHOW_CONTEXT_MENU, LIMITS.READ_LIGHT)) return;
+    if (!isMenuType(type)) return;
     const win = BrowserWindow.fromWebContents(e.sender);
     if (!win) return;
-    const menu =
-      validMenuType === "table"
-        ? setUpTableMenu(win)
-        : setUpNoteMenu(win, validation(NoteMenuPayloadSchema, payload));
-    menu.popup({ window: win });
+    try {
+      const menu = buildContextMenu(win, type, payload);
+      if (menu) menu.popup({ window: win });
+    } catch (error) {
+      mainLogger.appError("Context menu failed", error);
+    }
   });
 
   ipcMain.on(IPC_CHANNELS.WRITE_LOG, (e, payload: unknown) => {

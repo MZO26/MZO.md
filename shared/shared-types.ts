@@ -1,5 +1,5 @@
 import type { AppErrorCode } from "@shared/errors";
-import type { MenuType, Url, ZoomAction } from "@shared/schemas/electron-schema";
+import type { Url, ZoomAction } from "@shared/schemas/electron-schema";
 import type { ImagePayload } from "@shared/schemas/image-schema";
 import type {
   CreateNotePayload,
@@ -18,6 +18,7 @@ import type {
   ALLOWED_IMPORT_EXTENSIONS,
   APP_EVENTS,
   EDITOR_EVENTS,
+  MENU_TYPES,
   SETTING_EVENTS,
   TABLE_ACTIONS,
 } from "@shared/shared-constants";
@@ -93,6 +94,8 @@ interface StoreAPI {
 
 type LogSource = "main" | "renderer";
 
+type MenuType = (typeof MENU_TYPES)[number];
+
 type LogArgs = [first: unknown, ...rest: unknown[]];
 
 type ResolvedTheme = Extract<Theme, "light" | "dark">;
@@ -147,6 +150,7 @@ export type {
   ImportStats,
   LogArgs,
   LogSource,
+  MenuType,
   NoteAPI,
   PDFAssets,
   ResolvedTheme,

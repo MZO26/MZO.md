@@ -124,22 +124,6 @@
   user-select: none;
 }
 
-.selection-metrics-widget {
-  display: inline-block;
-  margin-left: 0.4rem;
-  padding: 0.1rem 0.35rem;
-  border-radius: 4px;
-  color: var(--text-main);
-  opacity: 0.75;
-  font-size: 0.78rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
-  vertical-align: baseline;
-}
-
 .ProseMirror > :is(h1, h2, h3, h4, h5, h6).is-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
@@ -265,19 +249,16 @@
     background-color 0.2s ease;
 }
 
-@keyframes toc-heading-highlight {
-  0%,
-  20% {
-    background-color: var(--editor-highlight);
-  }
-  100% {
-    background-color: transparent;
-  }
+.ProseMirror .toc-heading-highlight {
+  background-color: var(--selection-bg);
+  border-radius: 4px;
+  animation: toc-heading-fade 1000ms ease-in-out 500ms forwards;
 }
 
-.ProseMirror .toc-heading-highlight {
-  animation: toc-heading-highlight 1500ms ease-out forwards;
-  border-radius: 4px;
+@keyframes toc-heading-fade {
+  to {
+    background-color: transparent;
+  }
 }
 
 .ProseMirror .wikilink:hover {

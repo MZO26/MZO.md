@@ -1,13 +1,27 @@
 import { copyNoteLinks } from "@electron/handler/link-handler";
 import { mainLogger } from "@electron/handler/permission-handler";
 import { IPC_CHANNELS } from "@electron/ipc/ipc-channels";
+import { validation } from "@electron/ipc/ipc-validation";
 import { ExternalUrlSchema } from "@shared/schemas/electron-schema";
-import { type NoteMenuPayload } from "@shared/schemas/note-schema";
+import { NoteMenuPayloadSchema, type NoteMenuPayload } from "@shared/schemas/note-schema";
 import { TABLE_ACTIONS } from "@shared/shared-constants";
-import { app, type BrowserWindow, clipboard, Menu, shell } from "electron";
+import type { MenuType } from "@shared/shared-types";
+import { app, clipboard, Menu, shell, type BrowserWindow } from "electron";
 import path from "node:path";
 
 const MAX_SPELLING_SUGGESTIONS = 4;
+
+function buildContextMenu(win: BrowserWindow, menu: MenuType, payload: unknown) {
+  switch (menu) {
+    case "table":
+      return setUpTableMenu(win);
+    case "note":
+      return setUpNoteMenu(win, validation(NoteMenuPayloadSchema, payload));
+    default:
+      menu satisfies never;
+      return;
+  }
+}
 
 function pushOptionalSeparator(items: Electron.MenuItemConstructorOptions[]) {
   const last = items[items.length - 1];
@@ -321,4 +335,4 @@ function setUpNoteMenu(win: BrowserWindow, payload: NoteMenuPayload) {
   return noteItemMenu;
 }
 
-export { setUpEditorMenu, setUpNoteMenu, setUpTableMenu };
+export { buildContextMenu, setUpEditorMenu };

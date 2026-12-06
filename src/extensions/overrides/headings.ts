@@ -1,6 +1,24 @@
 import { Extension, type JSONContent } from "@tiptap/core";
 import Heading from "@tiptap/extension-heading";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
+
+function assignHeadingIds(state: EditorState) {
+  const headingType = state.schema.nodes["heading"];
+  if (!headingType) return undefined;
+  const tr = state.tr;
+  let modified = false as boolean;
+  state.doc.descendants((node, pos) => {
+    if (node.type === headingType) {
+      if (node.textContent.trim() && !node.attrs["id"] && headingType.validContent(node.content)) {
+        tr.setNodeAttribute(pos, "id", crypto.randomUUID());
+        modified = true;
+      }
+      return false;
+    }
+    return !node.isTextblock;
+  });
+  return modified ? tr : undefined;
+}
 
 const CustomHeading = Heading.extend({
   addAttributes() {
@@ -22,25 +40,8 @@ const CustomHeading = Heading.extend({
       new Plugin({
         key: new PluginKey("heading-id"),
         appendTransaction: (transactions, _oldState, newState) => {
-          if (!transactions.some((tr) => tr.docChanged)) {
-            return undefined;
-          }
-          const tr = newState.tr;
-          let modified = false as boolean;
-          const headingType = newState.schema.nodes["heading"];
-          newState.doc.descendants((node, pos) => {
-            const hasContent = !!node.textContent.trim();
-            if (node.type === headingType && hasContent && !node.attrs["id"]) {
-              if (!headingType.validContent(node.content)) return false;
-              const id = crypto.randomUUID();
-              tr.setNodeAttribute(pos, "id", id);
-              modified = true;
-              return false;
-            }
-            if (node.isTextblock) return false;
-            return true;
-          });
-          return modified ? tr : undefined;
+          if (!transactions.some((tr) => tr.docChanged)) return undefined;
+          return assignHeadingIds(newState);
         },
       }),
     ];
@@ -94,4 +95,4 @@ function addHeadingToDoc(doc: JSONContent, titleText: string): JSONContent {
   return { ...doc, content };
 }
 
-export { addHeadingToDoc, CustomHeading, TitleEnforcer };
+export { addHeadingToDoc, assignHeadingIds, CustomHeading, TitleEnforcer };

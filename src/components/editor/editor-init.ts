@@ -36,7 +36,7 @@ import { CustomUnderline } from "@/extensions/overrides/underline";
 import { DocSearch } from "@/extensions/search-replace";
 import { Subscript, Superscript } from "@/extensions/subscript-superscript";
 import { NoteTagHandler } from "@/extensions/tag/tag-handler";
-import { SelectionMetrics, TextMetrics } from "@/extensions/text-metrics";
+import { TextMetrics } from "@/extensions/text-metrics";
 import { initTableOfContents } from "@/extensions/toc";
 import {
   resolveDocLinks,
@@ -185,7 +185,6 @@ function getNoteEditorExtensions() {
     CustomBlockquote,
     DocSearch,
     SelectionWrapper,
-    SelectionMetrics,
     KbSelectionCommands,
     SelectionHighlight,
     NoteInfoWidget,

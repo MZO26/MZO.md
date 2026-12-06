@@ -4,7 +4,7 @@ import { Highlight } from "@/extensions/highlight";
 import { CustomBlockquote } from "@/extensions/overrides/blockquote";
 import { CodeblockHandler } from "@/extensions/overrides/codeblock/codeblock-handler";
 import { lowlight } from "@/extensions/overrides/codeblock/lowlight";
-import { CustomHeading, TitleEnforcer } from "@/extensions/overrides/headings";
+import { assignHeadingIds, CustomHeading, TitleEnforcer } from "@/extensions/overrides/headings";
 import { LinkWithTitle } from "@/extensions/overrides/link";
 import { CustomUnderline } from "@/extensions/overrides/underline";
 import { Subscript, Superscript } from "@/extensions/subscript-superscript";
@@ -49,12 +49,16 @@ function recreateEditorState(editor: Editor, doc: JSONContent) {
       doc,
     );
   }
-  if (!pmDoc) throw new Error("Note content does not match the editor schema");
-  const newState = EditorState.create({
+  if (!pmDoc) {
+    throw new Error("Note content does not match the editor schema");
+  }
+  let newState = EditorState.create({
     schema,
     doc: pmDoc,
     plugins: editor.state.plugins,
   });
+  const tr = assignHeadingIds(newState);
+  if (tr) newState = newState.apply(tr.setMeta("addToHistory", false));
   editor.view.updateState(newState);
   editor.commands.focus("end");
   clearAllMemoizedCaches();

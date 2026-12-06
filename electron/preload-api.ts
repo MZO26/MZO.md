@@ -1,5 +1,5 @@
 import { IPC_CHANNELS } from "@electron/ipc/ipc-channels";
-import type { MenuType, ZoomAction } from "@shared/schemas/electron-schema";
+import type { ZoomAction } from "@shared/schemas/electron-schema";
 import type { ImagePayload } from "@shared/schemas/image-schema";
 import type {
   CreateNotePayload,
@@ -14,7 +14,7 @@ import type {
   FilePathRequest,
 } from "@shared/schemas/request-schema";
 import type { AppSettings, Theme } from "@shared/schemas/store-schema";
-import type { TableAction, ValueOf } from "@shared/shared-types";
+import type { MenuType, TableAction, ValueOf } from "@shared/shared-types";
 import { ipcRenderer, webUtils, type IpcRendererEvent } from "electron";
 import type { Url } from "url";
 

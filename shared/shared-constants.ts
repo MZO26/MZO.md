@@ -17,6 +17,8 @@ const ALLOWED_PROTOCOLS = new Set(["https:", "http:", "appimg:"]);
 
 const LOCALHOST_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+const MENU_TYPES = ["note", "table"] as const;
+
 const UNTITLED = "Untitled";
 
 const EMPTY_DOC = {
@@ -165,6 +167,7 @@ export {
   MAX_BYTES_FILE,
   MAX_CHARACTERS,
   MAX_SEARCH_LENGTH,
+  MENU_TYPES,
   MIN_SEARCH_LENGTH,
   ONE_MINUTE,
   SETTING_EVENTS,
