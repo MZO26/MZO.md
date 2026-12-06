@@ -1,4 +1,4 @@
-import type { ElectronAPI, EnvAPI, NoteAPI, StoreAPI } from "@electron/preload-api";
+import type { ElectronAPI, EnvAPI, NoteAPI, StoreAPI } from "@shared/shared-types";
 
 declare global {
   interface Window {

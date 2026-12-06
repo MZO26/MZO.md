@@ -36,6 +36,7 @@ const IPC_CHANNELS = {
   // callbacks
   THEME_CHANGED: "callback:theme-changed",
   TRIGGER_TABLE_ACTION: "callback:trigger-table-action",
+  WRITE_LOG: "callback:write-log",
   TRIGGER_EXPORT: "callback:trigger-export",
   TRIGGER_COPY_RICH_TEXT: "callback:trigger-copy-rich-text",
   TRIGGER_COPY_MARKDOWN: "callback:trigger-copy-markdown",

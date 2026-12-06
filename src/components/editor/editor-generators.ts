@@ -1,60 +1,85 @@
+import { getCachedEditorExtensions } from "@/components/editor/editor-actions";
 import { isNoteID, type Id } from "@shared/schemas/note-schema";
 import { UNTITLED } from "@shared/shared-constants";
-import { type JSONContent } from "@tiptap/core";
+import {
+  getSchema,
+  getText,
+  type Extensions,
+  type JSONContent,
+  type TextSerializer,
+} from "@tiptap/core";
+import { Node as PMNode } from "@tiptap/pm/model";
 
-function extractText(doc: JSONContent) {
-  const parts: string[] = [];
-  const stack: JSONContent[] = [doc];
-  while (stack.length > 0) {
-    const node = stack.pop();
-    if (!node) continue;
-    const nodeType = node.type;
-    if (!nodeType) continue;
-    switch (nodeType) {
-      case "text": {
-        if (typeof node.text === "string") {
-          parts.push(node.text);
-        }
-        continue;
-      }
-      case "hardBreak": {
-        parts.push(" ");
-        continue;
-      }
-      case "wikilink": {
-        const title = node.attrs?.["title"] ?? "";
-        if (typeof title === "string" && title.length > 0) {
-          parts.push(" ", title, " ");
-        }
-        continue;
-      }
-      case "noteTag": {
-        const tag = node.attrs?.["label"] ?? node.attrs?.["id"];
-        if (typeof tag === "string" && tag.length > 0) {
-          parts.push(" ", tag, " ");
-        }
-        continue;
-      }
-      case "image": {
-        const alt = node.attrs?.["alt"];
-        if (typeof alt === "string" && alt.length > 0) {
-          parts.push(" ", alt, " ");
-        }
-        continue;
-      }
-    }
-    if (Array.isArray(node.content)) {
-      parts.push(" ");
-      for (let i = node.content.length - 1; i >= 0; i--) {
-        const child = node.content[i];
-        if (child) stack.push(child);
-      }
-    }
-  }
-  return parts.join("").replace(/\s+/g, " ").trim();
+const textSerializers: Record<string, TextSerializer> = {
+  hardBreak: () => " ",
+  wikilink: ({ node }) => ` ${node.attrs["title"] ?? ""} `,
+  noteTag: ({ node }) => ` ${node.attrs["label"] ?? node.attrs["id"] ?? ""} `,
+  image: ({ node }) => ` ${node.attrs["alt"] ?? ""} `,
+};
+
+const textOptions = {
+  blockSeparator: " ",
+  textSerializers,
+};
+
+function createTextExtractor(extensions: Extensions) {
+  const schema = getSchema(extensions);
+  return function extractText(doc: JSONContent) {
+    const node = PMNode.fromJSON(schema, doc);
+    return getText(node, textOptions).replace(/\s+/g, " ").trim();
+  };
 }
 
-function textConverter(plainText: string): JSONContent[] | undefined {
+const extractText = createTextExtractor(getCachedEditorExtensions());
+
+function walkDoc(doc: PMNode) {
+  const links = new Set<Id>();
+  const tags = new Set<string>();
+  const images = new Set<string>();
+  doc.descendants((node) => {
+    switch (node.type.name) {
+      case "wikilink": {
+        const id = node.attrs["id"];
+        if (typeof id === "string" && isNoteID(id)) {
+          links.add(id);
+        }
+        break;
+      }
+      case "noteTag": {
+        const name = node.attrs["id"];
+        if (typeof name === "string") {
+          const normalized = name.trim().toLowerCase();
+          if (normalized.length > 0 && normalized.length <= 100) {
+            tags.add(normalized);
+          }
+        }
+        break;
+      }
+      case "image": {
+        const src = node.attrs["src"];
+        if (typeof src === "string" && src.startsWith("appimg:///")) {
+          const hash = src.slice("appimg:///".length).trim();
+          if (hash.length > 0) images.add(hash);
+        }
+        break;
+      }
+    }
+  });
+  return {
+    links: Array.from(links),
+    tags: Array.from(tags),
+    images: Array.from(images),
+  };
+}
+
+function createDocWalker(extensions: Extensions) {
+  const schema = getSchema(extensions);
+  return (doc: JSONContent) => walkDoc(PMNode.fromJSON(schema, doc));
+}
+
+const docWalker = createDocWalker(getCachedEditorExtensions());
+
+function textConverter(plainText: string) {
   const cleanText = plainText.trim();
   if (!cleanText) return undefined;
   return cleanText.split(/\r?\n/).reduce<JSONContent[]>((acc, rawLine) => {
@@ -120,55 +145,4 @@ function snippetGenerator(doc: JSONContent) {
   return cleaned.length > 100 ? cleaned.slice(0, 97) + "..." : cleaned;
 }
 
-function walkDoc(doc: JSONContent) {
-  const links = new Set<Id>();
-  const tags = new Set<string>();
-  const images = new Set<string>();
-  const stack: JSONContent[] = [doc];
-  while (stack.length > 0) {
-    const node = stack.pop();
-    if (!node) continue;
-    const nodeType = node.type;
-    if (!nodeType) continue;
-    switch (nodeType) {
-      case "wikilink": {
-        const id = node.attrs?.["id"];
-        if (typeof id === "string" && isNoteID(id)) {
-          links.add(id);
-        }
-        continue;
-      }
-      case "noteTag": {
-        const name = node.attrs?.["id"];
-        if (typeof name === "string") {
-          const normalized = name.trim().toLowerCase();
-          if (normalized.length > 0 && normalized.length <= 100) {
-            tags.add(normalized);
-          }
-        }
-        continue;
-      }
-      case "image": {
-        const src = node.attrs?.["src"];
-        if (typeof src === "string" && src.startsWith("appimg:///")) {
-          const hash = src.slice("appimg:///".length).trim();
-          if (hash.length > 0) images.add(hash);
-        }
-        continue;
-      }
-    }
-    if (Array.isArray(node.content)) {
-      for (let i = node.content.length - 1; i >= 0; i--) {
-        const child = node.content[i];
-        if (child) stack.push(child);
-      }
-    }
-  }
-  return {
-    links: Array.from(links),
-    tags: Array.from(tags),
-    images: Array.from(images),
-  };
-}
-
-export { extractText, snippetGenerator, textConverter, titleGenerator, truncateTitle, walkDoc };
+export { docWalker, extractText, snippetGenerator, textConverter, titleGenerator, truncateTitle };

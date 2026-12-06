@@ -2,6 +2,7 @@ import { setUpEditorMenu } from "@electron/context-menu";
 import db from "@electron/db/database";
 import { initBackupScheduler } from "@electron/fs/fs-backup";
 import { imageSweep } from "@electron/fs/fs-image";
+import { flushLogs } from "@electron/fs/fs-log";
 import { setupGlobalErrorHandling } from "@electron/handler/global-handler";
 import { handleUrl, LinkAppState, PROTOCOL } from "@electron/handler/link-handler";
 import {
@@ -16,6 +17,7 @@ import { registerIpc } from "@electron/ipc/ipc-validation";
 import { getTitleBarOverlay, initTheme, onOSThemeChange } from "@electron/titlebar";
 import { isWindowVisible, saveWindowBounds } from "@electron/win";
 import { type AppSettings } from "@shared/schemas/store-schema";
+import { IMAGE_SWEEP_TIMEOUT_MS } from "@shared/shared-constants";
 import {
   app,
   BrowserWindow,
@@ -34,12 +36,14 @@ interface FlushState {
   timeout: NodeJS.Timeout | null;
   isReadyToClose: boolean;
   isFlushing: boolean;
+  hasRunCleanup: boolean;
 }
 
 export const FlushAppState: FlushState = {
   timeout: null,
   isReadyToClose: false,
   isFlushing: false,
+  hasRunCleanup: false,
 };
 
 export let win: BrowserWindow | null = null;
@@ -214,10 +218,12 @@ app
     initBackupScheduler(backupDir);
     setTimeout(() => {
       mainLogger.devLog("Starting image sweep...");
-      imageSweep().catch((error: unknown) => {
-        mainLogger.appError("Error during image-sweep", error);
-      });
-    }, 5000).unref();
+      imageSweep()
+        .catch((error: unknown) => {
+          mainLogger.appError("Error during image-sweep", error);
+        })
+        .finally(() => mainLogger.devLog("Image sweep finished"));
+    }, IMAGE_SWEEP_TIMEOUT_MS).unref();
     nativeTheme.on("updated", () => {
       const theme = settingsService.get("theme");
       onOSThemeChange(theme);
@@ -237,15 +243,21 @@ app.on("open-url", (e, url) => {
   else LinkAppState.pendingUrl = url;
 });
 
-app.on("will-quit", () => {
+app.on("will-quit", (e) => {
+  if (FlushAppState.hasRunCleanup) return;
+  e.preventDefault();
+  FlushAppState.hasRunCleanup = true;
   if (gotLock) {
     try {
       db.execPragma("optimize");
       db.close();
-    } catch (error) {
+    } catch (error: unknown) {
       mainLogger.appError("Error closing DB", error);
     }
   }
+  void flushLogs(FLUSH_TIMEOUT_MS).finally(() => {
+    app.quit();
+  });
 });
 
 app.on("window-all-closed", () => {

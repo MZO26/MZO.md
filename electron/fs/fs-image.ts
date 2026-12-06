@@ -74,13 +74,7 @@ async function removeUnusedImages(hashes: string[]) {
 }
 
 async function imageSweep() {
-  let dbImages: Set<string> = new Set();
-  try {
-    dbImages = db.getAllImages();
-  } catch (error) {
-    mainLogger.appError("[imageSweep]: Failed to retrieve image list from database.", error);
-    return;
-  }
+  const imageSet = db.getAllImages();
   const userDataPath = app.getPath("userData");
   const imagesFolder = path.join(userDataPath, "Images");
   await fs.mkdir(imagesFolder, { recursive: true });
@@ -98,15 +92,9 @@ async function imageSweep() {
     (acc, f) => (f.isFile() && IMG_HASH_REGEX.test(f.name) ? acc.add(f.name) : acc),
     new Set<string>(),
   );
-  if (files.size === 0) {
-    mainLogger.devLog("[imageSweep]: No valid image files found in Images folder. Skipping sweep.");
-    return;
-  }
-  const diff = files.difference(dbImages);
-  if (diff.size === 0) {
-    mainLogger.devLog("[imageSweep]: No orphaned images found. Skipping sweep.");
-    return;
-  }
+  if (files.size === 0) return;
+  const diff = files.difference(imageSet);
+  if (diff.size === 0) return;
   const orphaned = diff
     .values()
     .filter((f) => !db.checkForExistence(f))
@@ -115,21 +103,12 @@ async function imageSweep() {
     const filePath = path.join(imagesFolder, file);
     try {
       const { mtimeMs } = await fs.stat(filePath);
-      if (Date.now() - mtimeMs < ONE_MINUTE) {
-        mainLogger.devLog(
-          `[imageSweep]: Skipping deletion of recently modified image at filepath: `,
-          filePath,
-        );
-        return;
-      }
+      if (Date.now() - mtimeMs < ONE_MINUTE) return;
       await shell.trashItem(filePath);
       mainLogger.devLog(`[imageSweep]: Deleted orphaned image at filepath: `, filePath);
     } catch (error) {
       const err = error as NodeJS.ErrnoException;
-      if (err.code === "ENOENT") {
-        mainLogger.devLog("[imageSweep] error code:", err.code);
-        return;
-      }
+      if (err.code === "ENOENT") return;
       mainLogger.appError(`Failed to delete image: ${file}`, error);
     }
   });

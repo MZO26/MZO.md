@@ -16,10 +16,10 @@ import {
   setSelection,
 } from "@/components/editor/editor-actions";
 import {
+  docWalker,
   extractText,
   snippetGenerator,
   titleGenerator,
-  walkDoc,
 } from "@/components/editor/editor-generators";
 import { initEditorContent } from "@/components/editor/editor-init";
 import { updateStats } from "@/components/editor/editor-ui";
@@ -103,7 +103,7 @@ async function handleCreateNote(
     content: editorContent,
     snippet: snippetGenerator(editorContent),
     plain_text: text,
-    ...walkDoc(editorContent),
+    ...docWalker(editorContent),
     title: activeTitle ?? UNTITLED,
     pinned: false,
   };
@@ -391,7 +391,7 @@ async function handleSaveNote(id: Id, options: { flush?: boolean } = {}) {
     snippet: snippetGenerator(content),
     content,
     plain_text: text,
-    ...walkDoc(content),
+    ...docWalker(content),
   };
   const result = await updateNote(payload, options);
   if (!result.success) {
@@ -590,7 +590,7 @@ async function handleExtractToNote(id: Id, content: JSONContent) {
   const doc = ensureEditorDoc(content);
   if (!doc) return;
   const text = extractText(doc);
-  const extractedData = walkDoc(doc);
+  const extractedData = docWalker(doc);
   const payload: CreateNotePayload = {
     content: doc,
     snippet: snippetGenerator(doc),
@@ -668,13 +668,11 @@ async function handleCreateWelcomeNote(note: Readonly<WelcomeNote>) {
     rendererLogger.appError("[handleCreateWelcomeNote]: No valid editor doc");
     return;
   }
-  const text = extractText(doc);
-  const extractedData = walkDoc(doc);
   const payload: CreateNotePayload = {
     content: doc,
     snippet: snippetGenerator(doc),
-    plain_text: text,
-    ...extractedData,
+    plain_text: extractText(doc),
+    ...docWalker(doc),
     title: note.title,
     pinned: true,
   };

@@ -38,6 +38,7 @@ const envAPI = {
 
 const electronAPI = {
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
+  writeLog: (...args: unknown[]) => ipcRenderer.send(IPC_CHANNELS.WRITE_LOG, args),
   setTheme: (theme: Theme, focus?: boolean) =>
     ipcRenderer.invoke(IPC_CHANNELS.SET_THEME, theme, focus),
   windowPin: () => ipcRenderer.invoke(IPC_CHANNELS.APP_PIN),
@@ -126,18 +127,4 @@ const storeAPI = {
     ipcRenderer.invoke(IPC_CHANNELS.SET_SETTING, settings),
 };
 
-type StoreAPI = typeof storeAPI;
-type NoteAPI = typeof noteAPI;
-type EnvAPI = typeof envAPI;
-type ElectronAPI = typeof electronAPI;
-
-export {
-  electronAPI,
-  envAPI,
-  noteAPI,
-  storeAPI,
-  type ElectronAPI,
-  type EnvAPI,
-  type NoteAPI,
-  type StoreAPI,
-};
+export { electronAPI, envAPI, noteAPI, storeAPI };

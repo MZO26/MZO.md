@@ -34,30 +34,20 @@ function registerIpc() {
  */
 
 function withErrorHandling<A extends unknown[], T>(fn: (...args: A) => Promise<T> | T) {
-  return async (...args: A): Promise<Result<T>> => {
-    try {
-      const data = await fn(...args);
-      return { success: true, data };
-    } catch (error: unknown) {
-      if (error instanceof AppBackendError) {
-        return {
-          success: false,
-          error: error.code,
-        };
-      }
-      if (error instanceof ZodError) {
-        return {
-          success: false,
-          error: AppErrorCode.InvalidData,
-        };
-      }
-      mainLogger.appError("[IPC Unknown Error]:", error);
-      return {
-        success: false,
-        error: AppErrorCode.UnknownError,
-      };
-    }
-  };
+  return (...args: A): Promise<Result<T>> =>
+    Promise.try(fn, ...args).then(
+      (data): Result<T> => ({ success: true, data }),
+      (error: unknown): Result<T> => {
+        if (error instanceof AppBackendError) {
+          return { success: false, error: error.code };
+        }
+        if (error instanceof ZodError) {
+          return { success: false, error: AppErrorCode.InvalidData };
+        }
+        mainLogger.appError("[IPC Unknown Error]:", error);
+        return { success: false, error: AppErrorCode.UnknownError };
+      },
+    );
 }
 
 const ALLOWED_DEV_ORIGINS = new Set(["http://localhost:5173"]);

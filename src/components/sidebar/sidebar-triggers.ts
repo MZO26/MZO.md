@@ -30,10 +30,16 @@ async function triggerSingleExport(id: Id, extension: ExportRequest["extension"]
   }
   const exported = await exportNote(result.data);
   if (!exported.success) {
-    rendererLogger.appError("[exportTrigger]: Failed to write file:", exported.error);
-    if (exported.error === "CANCELLED_OPERATION") return;
-    showToast("Failed to export note", { type: "error" });
-    return;
+    const error = exported.error;
+    switch (error) {
+      case "CANCELLED_OPERATION":
+        rendererLogger.devLog("[exportTrigger]: Cancelled Operation");
+        return;
+      default:
+        rendererLogger.appError("[exportTrigger]: Failed to write file:", exported.error);
+        showToast("Failed to export note", { type: "error" });
+        return;
+    }
   }
   showToast(`Exported file as .${extension.toUpperCase()}`, { type: "info" });
 }
@@ -174,7 +180,6 @@ async function triggerPin(id: Id) {
       noteIndex: nextNoteIndex,
     };
   });
-  showToast(result.data ? "Note pinned" : "Note unpinned", { type: "success" });
 }
 
 async function triggerDuplicate(id: Id) {

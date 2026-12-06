@@ -5,10 +5,10 @@ import {
   unwrap,
 } from "@/components/editor/editor-actions";
 import {
+  docWalker,
   snippetGenerator,
   textConverter,
   titleGenerator,
-  walkDoc,
 } from "@/components/editor/editor-generators";
 import { DOMPURIFY_CONFIG } from "@/utils/constants";
 import { rendererLogger, withPerformanceLog } from "@/utils/helpers";
@@ -83,7 +83,7 @@ async function setImportedContent(files: ImportContent[]): Promise<Result<Create
         snippet: snippetGenerator(json),
         content: sanitizedContent,
         plain_text: text,
-        ...walkDoc(json),
+        ...docWalker(json),
         pinned: false,
       };
       processedPayloads.push(payload);

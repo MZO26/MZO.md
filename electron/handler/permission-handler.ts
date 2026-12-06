@@ -1,3 +1,4 @@
+import { writeErrorLog } from "@electron/fs/fs-log";
 import { createLogger } from "@shared/log";
 import { app, session, type WebContents } from "electron";
 
@@ -12,7 +13,10 @@ const allowedPermissions = [
 
 /** Application-wide logger for the main process (dev-aware via `IS_DEV_MAIN`). */
 
-const mainLogger = createLogger(IS_DEV_MAIN);
+const mainLogger = createLogger(
+  IS_DEV_MAIN,
+  IS_DEV_MAIN ? undefined : (args) => writeErrorLog("main", args),
+);
 
 const csp =
   [

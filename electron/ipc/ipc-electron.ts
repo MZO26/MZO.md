@@ -1,5 +1,6 @@
 import { setUpNoteMenu, setUpTableMenu } from "@electron/context-menu";
 import { handleImageWriteMany } from "@electron/fs/fs-image";
+import { serializeArg, writeErrorLog } from "@electron/fs/fs-log";
 import { processUrl } from "@electron/handler/navigation-handler";
 import { mainLogger } from "@electron/handler/permission-handler";
 import { IPC_CHANNELS } from "@electron/ipc/ipc-channels";
@@ -19,23 +20,33 @@ import { StoreSchema } from "@shared/schemas/store-schema";
 import { app, BrowserWindow, ipcMain, shell } from "electron";
 
 function registerElectronIpc() {
-  ipcMain.on(
-    IPC_CHANNELS.SHOW_CONTEXT_MENU,
-    // eslint-disable-next-line @typescript-eslint/no-misused-promises
-    withErrorHandling((e, type: unknown, payload: unknown) => {
+  ipcMain.on(IPC_CHANNELS.SHOW_CONTEXT_MENU, (e, type: unknown, payload: unknown) => {
+    validateSender(e);
+    if (!checkRateLimit(IPC_CHANNELS.SHOW_CONTEXT_MENU, LIMITS.READ_LIGHT))
+      throw new AppBackendError(AppErrorCode.RateLimitError);
+    const validMenuType = validation(MenuTypeSchema, type);
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (!win) return;
+    const menu =
+      validMenuType === "table"
+        ? setUpTableMenu(win)
+        : setUpNoteMenu(win, validation(NoteMenuPayloadSchema, payload));
+    menu.popup({ window: win });
+  });
+
+  ipcMain.on(IPC_CHANNELS.WRITE_LOG, (e, payload: unknown) => {
+    try {
       validateSender(e);
-      if (!checkRateLimit(IPC_CHANNELS.SHOW_CONTEXT_MENU, LIMITS.READ_LIGHT))
-        throw new AppBackendError(AppErrorCode.RateLimitError);
-      const validMenuType = validation(MenuTypeSchema, type);
-      const win = BrowserWindow.fromWebContents(e.sender);
-      if (!win) return;
-      const menu =
-        validMenuType === "table"
-          ? setUpTableMenu(win)
-          : setUpNoteMenu(win, validation(NoteMenuPayloadSchema, payload));
-      menu.popup({ window: win });
-    }),
-  );
+    } catch {
+      return;
+    }
+    if (!checkRateLimit(IPC_CHANNELS.WRITE_LOG, LIMITS.WRITE_LIGHT)) return;
+    if (!Array.isArray(payload) || payload.length === 0) return;
+    const serialized = payload.slice(0, 5).map((item) => serializeArg(item).slice(0, 10_000));
+    const [message, ...meta] = serialized;
+    if (message === undefined) return;
+    writeErrorLog("renderer", [message, ...meta]);
+  });
 
   ipcMain.handle(
     IPC_CHANNELS.OPEN_EXTERNAL,

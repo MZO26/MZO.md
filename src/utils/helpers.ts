@@ -4,7 +4,10 @@ import type { Id, NoteListItem } from "@shared/schemas/note-schema";
 
 /** Application-wide logger for the renderer process (dev-aware via `import.meta.env.DEV`). */
 
-export const rendererLogger = createLogger(import.meta.env.DEV);
+export const rendererLogger = createLogger(
+  import.meta.env.DEV,
+  import.meta.env.DEV ? undefined : (args) => window.electronAPI.writeLog(...args),
+);
 
 type Debounced<Args extends unknown[], R> = {
   (...args: Args): void;
