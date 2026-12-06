@@ -188,7 +188,7 @@ const settingsCommands: Record<SettingEventStrings, SettingCommands> = {
         sidebarCollapsed: !state.sidebarCollapsed,
       }));
     },
-    isActive: () => localStore.get("sidebarCollapsed"),
+    isActive: () => !!localStore.get("sidebarCollapsed"),
     label: "TOGGLE_SIDEBAR",
   },
   "setting:set-editor-width-comfortable": setEditorWidth("comfortable"),

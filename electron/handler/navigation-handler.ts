@@ -81,7 +81,7 @@ async function setupLocalImageProtocol() {
       }
       return await net.fetch(pathToFileURL(intendedPath).toString());
     } catch (error) {
-      mainLogger.appError(error);
+      mainLogger.appError("[imageProtocol]: Failed to fetch path: ", error);
       return new Response("Image not found", {
         status: 404,
         headers: TEXT_HEADERS,

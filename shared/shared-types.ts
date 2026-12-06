@@ -93,7 +93,7 @@ interface StoreAPI {
 
 type LogSource = "main" | "renderer";
 
-type LogArgs = [message: string, ...meta: unknown[]];
+type LogArgs = [first: unknown, ...rest: unknown[]];
 
 type ResolvedTheme = Extract<Theme, "light" | "dark">;
 
