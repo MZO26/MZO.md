@@ -7,12 +7,6 @@ const DEBOUNCE_MS = {
   slow: 2000,
 } as const;
 
-const MIME_TO_EXT: Record<string, string | undefined> = {
-  "image/jpeg": "jpeg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
 const ALLOWED_TYPES = [
   "image/jpeg",
   "image/png",
@@ -208,7 +202,6 @@ export {
   MAX_SIZE,
   MAX_WORKER_TIMEOUT_MS,
   MERMAID_DOMPURIFY_CONFIG,
-  MIME_TO_EXT,
   MOVEABLE_CONTAINERS,
   NAV_KEYS,
   NODE_BASELINE,

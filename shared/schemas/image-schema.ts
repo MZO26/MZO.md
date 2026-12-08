@@ -19,11 +19,26 @@ const ImagePayloadsSchema = z.array(ImagePayloadSchema);
 
 type ImagePayload = z.infer<typeof ImagePayloadSchema>;
 
+type AllowedExtension = (typeof ALLOWED_EXTENSIONS)[number];
+
+const MIME_TO_EXT = {
+  "image/jpg": "jpeg",
+  "image/jpeg": "jpeg",
+  "image/png": "png",
+  "image/gif": "gif",
+  "image/webp": "webp",
+  "image/avif": "avif",
+  "image/bmp": "bmp",
+  "image/x-icon": "ico",
+  "image/vnd.microsoft.icon": "ico",
+} as const satisfies Record<string, AllowedExtension>;
+
 export {
   DbImageSchema,
   ImageHashSchema,
   ImagePayloadsSchema,
   IMG_HASH_REGEX,
   IMG_URL_REGEX,
+  MIME_TO_EXT,
   type ImagePayload,
 };

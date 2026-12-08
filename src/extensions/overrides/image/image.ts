@@ -1,10 +1,16 @@
 import { imageWriteMany } from "@/api/api";
 import { getDomParser } from "@/components/editor/editor-actions";
-import { ALLOWED_TYPES, MAX_SIZE, MIME_TO_EXT } from "@/utils/constants";
+import { ALLOWED_TYPES, MAX_SIZE } from "@/utils/constants";
 import { rendererLogger } from "@/utils/helpers";
 import { compressImageInWorker } from "@/utils/workers/worker-init";
-import { IMG_URL_REGEX, type ImagePayload } from "@shared/schemas/image-schema";
+import { IMG_URL_REGEX, MIME_TO_EXT, type ImagePayload } from "@shared/schemas/image-schema";
 import type { Editor, JSONContent } from "@tiptap/core";
+
+type AllowedMime = keyof typeof MIME_TO_EXT;
+
+function isAllowedMime(type: string): type is AllowedMime {
+  return Object.hasOwn(MIME_TO_EXT, type);
+}
 
 function stripRemoteImages(html: string): string {
   const doc = getDomParser().parseFromString(html, "text/html");
@@ -50,7 +56,7 @@ async function processAndInsertImages(files: File[], editor: Editor, dropPos: nu
           );
           return null;
         }
-        const extension = MIME_TO_EXT[file.type] ?? "webp";
+        const extension = isAllowedMime(file.type) ? MIME_TO_EXT[file.type] : "webp";
         return {
           extension,
           imageData: result.data,
