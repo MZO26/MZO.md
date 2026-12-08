@@ -14,7 +14,6 @@ function registerCustomProtocol() {
         standard: true, // tells chrome to look at theme like it looks at http:// or https:// and unlocks file-system API
         secure: true, // tells chrome it's as secure as https://
         supportFetchAPI: true, // for editor to fetch image data
-        stream: true,
       },
     },
   ]);

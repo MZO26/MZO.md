@@ -174,12 +174,16 @@ async function handleImportNote(request: FilePathRequest) {
         },
   );
   if (!imported.success) {
-    rendererLogger.appError(
-      "[handleImportNote -> importNote]: Failed to import note:",
-      imported.error,
-    );
-    showToast("Failed to process imported content", { type: "error" });
-    return;
+    const error = imported.error;
+    switch (error) {
+      case "CANCELLED_OPERATION":
+        rendererLogger.devLog("[handleImportNote]: Cancelled Operation");
+        return;
+      default:
+        rendererLogger.appError("[handleImportNote]: Failed to import note:", imported.error);
+        showToast("Failed to process imported content", { type: "error" });
+        return;
+    }
   }
   const processedPayloads = await setImportedContent(imported.data.data);
   if (!processedPayloads.success) {
@@ -527,6 +531,7 @@ async function handleSelectNote(
   if (stateStore.get("activeId") !== id) return;
   if (!result.success) {
     rendererLogger.appError("[handleSelectNote]: Failed to fetch note:", result.error);
+    showToast("Failed to open note", { type: "error" });
     return;
   }
   const noteIndex = noteStore.get("noteIndex");
@@ -603,6 +608,7 @@ async function handleExtractToNote(id: Id, content: JSONContent) {
   const result = await createNote(payload);
   if (!result.success) {
     rendererLogger.appError("[handleExtractToNote]: Failed to create note:", result.error);
+    showToast("Failed to extract content", { type: "error" });
     return;
   }
   noteStore.setState((state) => ({
@@ -654,6 +660,7 @@ async function handleCreateWelcomeNote(note: Readonly<WelcomeNote>) {
   const parsed = await withPerformanceLog(workOnMarkdownParsing)(note.content);
   if (!parsed.success) {
     rendererLogger.appError("[handleCreateWelcomeNote]: Failed to parse markdown into json");
+    showToast("Failed to create welcome note", { type: "error" });
     return;
   }
   let rawDoc: unknown;
@@ -661,11 +668,13 @@ async function handleCreateWelcomeNote(note: Readonly<WelcomeNote>) {
     rawDoc = JSON.parse(parsed.data);
   } catch (error) {
     rendererLogger.appError("[handleCreateWelcomeNote]: Failed to parse editor JSON:", error);
+    showToast("Failed to create welcome note", { type: "error" });
     return;
   }
   const doc = ensureEditorDoc(rawDoc);
   if (!doc) {
     rendererLogger.appError("[handleCreateWelcomeNote]: No valid editor doc");
+    showToast("Failed to create welcome note", { type: "error" });
     return;
   }
   const payload: CreateNotePayload = {
@@ -679,6 +688,7 @@ async function handleCreateWelcomeNote(note: Readonly<WelcomeNote>) {
   const result = await createNote(payload);
   if (!result.success) {
     rendererLogger.appError("[handleCreateWelcomeNote]: Failed to create note:", result.error);
+    showToast("Failed to create welcome note", { type: "error" });
     return;
   }
   noteStore.setState((state) => ({

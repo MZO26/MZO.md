@@ -97,6 +97,7 @@ async function triggerCopySelectionMarkdown() {
   if (!markdown) return;
   try {
     await navigator.clipboard.writeText(markdown);
+    showToast("Copied to clipboard", { type: "info" });
   } catch (error) {
     showToast("Failed to copy selection as markdown", { type: "error" });
     rendererLogger.appError(
@@ -121,6 +122,7 @@ async function triggerCopySelectionRichText() {
         "text/plain": new Blob([plain], { type: "text/plain" }),
       }),
     ]);
+    showToast("Copied to clipboard", { type: "info" });
   } catch (error) {
     rendererLogger.appError(
       "[triggerCopySelectionRichText]: Failed to copy selection as rich text:",

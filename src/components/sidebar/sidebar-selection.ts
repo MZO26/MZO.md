@@ -185,11 +185,16 @@ async function exportSelection(selectedIds: Id[], extension: ExportRequest["exte
   }
   const result = await exportManyNotes(exportContent.data);
   if (!result.success) {
-    rendererLogger.appError(
-      "[exportSelection -> exportManyNotes]: Export failed or Operation got cancelled:",
-      result.error,
-    );
-    return;
+    const error = result.error;
+    switch (error) {
+      case "CANCELLED_OPERATION":
+        rendererLogger.devLog("[exportSelection]: Cancelled Operation");
+        return;
+      default:
+        rendererLogger.appError("[exportSelection]: Failed to write file:", result.error);
+        showToast("Failed to export notes", { type: "error" });
+        return;
+    }
   }
   showToast(`Exported ${result.data.length} files to .${extension}`, { type: "info" });
 }

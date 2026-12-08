@@ -293,7 +293,7 @@ function tryParse(doc: JSONContent | null, schema: Schema): PMNode | null {
     node.check();
     return node;
   } catch (error) {
-    rendererLogger.devLog("[tryParse]: Schema validation failed:", error);
+    rendererLogger.appError("[tryParse]: Schema validation failed:", error);
     return null;
   }
 }

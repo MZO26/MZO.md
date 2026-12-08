@@ -106,6 +106,23 @@ type GeneratePDFParams = {
 
 type ExportPDFParams = GeneratePDFParams & { filePath: string };
 
+const WAIT_FOR_PDF_READY_SCRIPT = `
+  (() => {
+    let timer;
+    return Promise.race([
+      Promise.allSettled(
+        Array.from(document.images, (img) => {
+          img.loading = "eager";
+          return img.decode();
+        })
+      ),
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, 5000);
+      }),
+    ]).finally(() => clearTimeout(timer));
+  })();
+`;
+
 async function generatePDFBuffer(params: GeneratePDFParams): Promise<Buffer> {
   const { win, landscape, html, assets } = params;
   if (win.isDestroyed() || win.webContents.isDestroyed())
@@ -116,9 +133,15 @@ async function generatePDFBuffer(params: GeneratePDFParams): Promise<Buffer> {
     landscape,
   };
   const htmlString = renderPDFCanvas(html, assets);
-  const encoded = Buffer.from(htmlString, "utf8").toString("base64");
-  await win.loadURL(`data:text/html;base64,${encoded}`);
-  return await win.webContents.printToPDF(pdfOptions);
+  const tempFile = path.join(app.getPath("temp"), `tmp-${crypto.randomUUID()}.html`);
+  await fs.writeFile(tempFile, htmlString, "utf8");
+  try {
+    await win.loadFile(tempFile);
+    await win.webContents.executeJavaScript(WAIT_FOR_PDF_READY_SCRIPT);
+    return await win.webContents.printToPDF(pdfOptions);
+  } finally {
+    await fs.rm(tempFile, { force: true }).catch(() => {});
+  }
 }
 
 async function exportPDFNote(params: ExportPDFParams): Promise<string> {

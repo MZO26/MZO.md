@@ -18,10 +18,10 @@ import { AppErrorCode } from "@shared/errors";
 import type { CreateNotePayload } from "@shared/schemas/note-schema";
 import type { ImportContent } from "@shared/schemas/request-schema";
 import type { Result } from "@shared/shared-types";
-import { generateJSON, generateText, type JSONContent } from "@tiptap/core";
+import { generateJSON, generateText } from "@tiptap/core";
 import DOMPurify from "dompurify";
 
-async function normalizeFileContent(file: ImportContent): Promise<JSONContent | undefined> {
+async function normalizeFileContent(file: ImportContent) {
   const { content, extension } = file;
   if (typeof content !== "string") return undefined;
   try {

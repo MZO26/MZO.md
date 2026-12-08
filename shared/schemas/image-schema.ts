@@ -4,8 +4,10 @@ const IMG_HASH_REGEX = /^[a-f0-9]{64}\.[a-z0-9]+$/i;
 
 const IMG_URL_REGEX = /^appimg:\/\/\/([a-f0-9]{64})(?:\.[a-z0-9]+)?$/i;
 
+const ALLOWED_EXTENSIONS = ["jpeg", "png", "gif", "webp", "avif", "bmp", "ico"] as const;
+
 const ImagePayloadSchema = z.object({
-  extension: z.enum(["jpeg", "png", "webp"]).default("webp"),
+  extension: z.enum(ALLOWED_EXTENSIONS).default("webp"),
   imageData: z.custom<Uint8Array>((val) => val instanceof Uint8Array),
 });
 

@@ -103,7 +103,6 @@ function getNoteEditorExtensions() {
       limit: MAX_CHARACTERS,
     }),
     Image.configure({
-      allowBase64: true,
       resize: {
         enabled: true,
         directions: ["bottom-right"],
