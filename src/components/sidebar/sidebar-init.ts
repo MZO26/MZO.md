@@ -15,7 +15,6 @@ import {
   handleSelectNote,
   openDailyNote,
 } from "@/notes/note-actions";
-import { localStore, noteStore, stateStore } from "@/state/state";
 import { NAV_KEYS } from "@/utils/constants";
 import { createAsyncHandler, rendererLogger } from "@/utils/helpers";
 import { useUI } from "@/utils/registry";
@@ -24,6 +23,7 @@ import { createGlobalSpinner } from "@/utils/ui";
 import { isNoteID, type Id } from "@shared/schemas/note-schema";
 import type { FilePathRequest } from "@shared/schemas/request-schema";
 import { APP_EVENTS } from "@shared/shared-constants";
+import { localStore, noteStore, stateStore } from "@shared/state";
 
 function initNotesSidebar(sidebar: HTMLDivElement) {
   const { sidebarHeader } = useUI("sidebarHeader");

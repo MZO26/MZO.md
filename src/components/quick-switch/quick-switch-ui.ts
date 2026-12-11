@@ -7,13 +7,13 @@ import { findImagePosByHash } from "@/extensions/overrides/image/image";
 import { handleCreateNote, handleSelectNote } from "@/notes/note-actions";
 import { EXPORT_KEYS } from "@/settings/setting-actions";
 import { settingsCommands } from "@/settings/settings-commands";
-import { settingsStore, stateStore } from "@/state/state";
 import { NOTE_SECTION, UNTAGGED } from "@/utils/constants";
 import { useCore, useDialog } from "@/utils/registry";
 import { IS_MAC, KEY_LABELS } from "@/utils/shortcuts";
 import type { QuickSwitchDisplayBadge, Sections, ShortcutToken } from "@/utils/types";
 import { createGlobalSpinner, createInfoSpan, createTooltipContent } from "@/utils/ui";
 import type { Id } from "@shared/schemas/note-schema";
+import { settingsStore, stateStore } from "@shared/state";
 
 function getSectionLabel(section: Sections, count: Record<Sections, number>) {
   switch (section) {

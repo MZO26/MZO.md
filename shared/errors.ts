@@ -63,6 +63,8 @@ enum AppErrorCode {
   UnknownError = "UNKNOWN_ERROR",
   CancelledOperation = "CANCELLED_OPERATION",
   ExportError = "EXPORT_ERROR",
+  NotFound = "NOT_FOUND",
+  InvalidArguments = "INVALID_ARGUMENTS",
 }
 
 export { AppBackendError, AppErrorCode, handleWorkerError, WorkerErrorCode };

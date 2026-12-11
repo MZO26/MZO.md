@@ -1,6 +1,6 @@
-import { noteStore } from "@/state/state";
 import { isNoteID, type Id } from "@shared/schemas/note-schema";
 import { UNTITLED } from "@shared/shared-constants";
+import { noteStore } from "@shared/state";
 import { InputRule, mergeAttributes, Node, nodePasteRule } from "@tiptap/core";
 
 const WIKILINK_REGEX = /^\[\[([^\]\n]+)\]\]/;

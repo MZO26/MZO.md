@@ -1,8 +1,8 @@
-import { NoteTag } from "@/extensions/tag/tag";
-import { noteStore } from "@/state/state";
 import { UNTAGGED } from "@/utils/constants";
 import { memoize } from "@/utils/helpers";
+import { NoteTag } from "@shared/extensions/tag";
 import type { NoteListItem, Tag } from "@shared/schemas/note-schema";
+import { noteStore } from "@shared/state";
 import type { JSONContent } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";

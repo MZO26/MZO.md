@@ -1,6 +1,6 @@
-import { noteStore, stateStore } from "@/state/state";
 import { memoize } from "@/utils/helpers";
 import type { Id, NoteListItem } from "@shared/schemas/note-schema";
+import { noteStore, stateStore } from "@shared/state";
 import { Extension } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";

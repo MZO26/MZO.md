@@ -1,5 +1,5 @@
-import { getCachedEditorExtensions } from "@/components/editor/editor-actions";
 import { isNoteID, type Id } from "@shared/schemas/note-schema";
+import { getCachedEditorExtensions } from "@shared/schemas/request-schema";
 import { UNTITLED } from "@shared/shared-constants";
 import {
   getSchema,

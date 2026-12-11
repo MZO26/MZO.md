@@ -1,10 +1,10 @@
 import { truncateTitle } from "@/components/editor/editor-generators";
-import { WikiLink } from "@/extensions/wikilink/wikilinks";
 import { handleCreateNote } from "@/notes/note-actions";
-import { noteStore, stateStore } from "@/state/state";
 import { memoize, rendererLogger } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
+import { WikiLink } from "@shared/extensions/wikilinks";
 import { isNoteID, type Id, type Note, type NoteListItem } from "@shared/schemas/note-schema";
+import { noteStore, stateStore } from "@shared/state";
 import type { Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";

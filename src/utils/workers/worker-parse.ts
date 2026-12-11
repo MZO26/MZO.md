@@ -1,9 +1,9 @@
 /// <reference lib="webworker" />
-import { getMarkdownManager } from "@/components/editor/editor-actions";
 import type { WorkerRequest } from "@/utils/types";
 import { handleWorkerError } from "@/utils/workers/worker-factory";
 import { WorkerErrorCode } from "@shared/errors";
 import type { Id } from "@shared/schemas/note-schema";
+import { getMarkdownManager } from "@shared/schemas/request-schema";
 
 self.onmessage = (e: MessageEvent<{ id: Id } & WorkerRequest<{ markdown: string }>>) => {
   const { id, payload } = e.data;

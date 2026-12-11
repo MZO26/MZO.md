@@ -1,6 +1,6 @@
-import { keysOf } from "@/state/state";
 import { createLogger } from "@shared/log";
 import type { Id, NoteListItem } from "@shared/schemas/note-schema";
+import { keysOf } from "@shared/state";
 
 /** Application-wide logger for the renderer process (dev-aware via `import.meta.env.DEV`). */
 

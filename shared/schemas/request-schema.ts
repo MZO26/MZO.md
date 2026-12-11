@@ -1,5 +1,21 @@
+import { CustomBlockquote } from "@shared/extensions/blockquote";
+import { Callout } from "@shared/extensions/callouts";
+import { CustomHeading, TitleEnforcer } from "@shared/extensions/headings";
+import { Highlight } from "@shared/extensions/highlight";
+import { LinkWithTitle } from "@shared/extensions/link";
+import { lowlight } from "@shared/extensions/lowlight";
+import { Subscript, Superscript } from "@shared/extensions/subscript-superscript";
+import { NoteTag } from "@shared/extensions/tag";
+import { CustomUnderline } from "@shared/extensions/underline";
+import { WikiLink } from "@shared/extensions/wikilinks";
 import { DateSchema } from "@shared/schemas/note-schema";
 import { UNTITLED } from "@shared/shared-constants";
+import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import Image from "@tiptap/extension-image";
+import { ListKit } from "@tiptap/extension-list";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import { Markdown, MarkdownManager } from "@tiptap/markdown";
+import StarterKit from "@tiptap/starter-kit";
 import z from "zod";
 
 function truncateAtBoundary(input: string, maxLength: number): string {
@@ -96,6 +112,117 @@ const FilePathRequestSchema = z.discriminatedUnion("source", [
   }),
 ]);
 
+interface RequestState {
+  editorExtensions: ReturnType<typeof getRequestExtensions> | undefined;
+  markdownManager: MarkdownManager | undefined;
+  domParser: DOMParser | undefined;
+}
+
+const EditorRequestState: RequestState = {
+  editorExtensions: undefined,
+  markdownManager: undefined,
+  domParser: undefined,
+};
+
+function getCachedEditorExtensions() {
+  return (EditorRequestState.editorExtensions ??= getRequestExtensions());
+}
+
+function getMarkdownManager() {
+  return (EditorRequestState.markdownManager ??= new MarkdownManager({
+    extensions: getCachedEditorExtensions(),
+  }));
+}
+
+function getRequestExtensions() {
+  return [
+    Markdown,
+    Highlight,
+    WikiLink,
+    NoteTag,
+    Image.configure({
+      allowBase64: true,
+      resize: {
+        enabled: true,
+        directions: ["bottom-right"],
+        minWidth: 50,
+        minHeight: 50,
+        alwaysPreserveAspectRatio: true,
+      },
+      HTMLAttributes: { loading: "lazy" },
+    }),
+    Table.configure({
+      resizable: true,
+      allowTableNodeSelection: true,
+      lastColumnResizable: true,
+      handleWidth: 5,
+      HTMLAttributes: { class: "table" },
+    }),
+    TableRow,
+    TableHeader.configure({
+      HTMLAttributes: { class: "th" },
+    }),
+    TableCell.configure({
+      HTMLAttributes: { class: "td" },
+    }),
+    CustomHeading.configure({
+      levels: [1, 2, 3, 4, 5, 6],
+    }),
+    Subscript,
+    Superscript,
+    StarterKit.configure({
+      codeBlock: false,
+      heading: false,
+      underline: false,
+      blockquote: false,
+      undoRedo: {
+        depth: 20,
+      },
+      link: false,
+      dropcursor: {
+        width: 2,
+        class: "editor-dropcursor",
+      },
+    }),
+    ListKit.configure({
+      bulletList: false,
+      orderedList: false,
+      listItem: false,
+      listKeymap: false,
+      taskItem: {
+        nested: false,
+      },
+    }),
+    LinkWithTitle.configure({
+      openOnClick: false,
+      defaultProtocol: "https",
+      autolink: true,
+      linkOnPaste: true,
+      HTMLAttributes: {
+        target: "_blank",
+        rel: "noopener noreferrer",
+      },
+      isAllowedUri: (url, ctx) => {
+        if (!ctx.defaultValidate(url)) return false;
+        return true;
+      },
+    }),
+    CodeBlockLowlight.configure({
+      lowlight,
+      enableTabIndentation: true,
+      tabSize: 2,
+      defaultLanguage: "text",
+      HTMLAttributes: {
+        spellcheck: false,
+      },
+    }),
+    CustomBlockquote,
+    TitleEnforcer,
+    Callout,
+    CustomUnderline,
+  ];
+}
+
 type ImportContent = z.infer<typeof ImportRequestSchema>;
 type FilePathRequest = z.infer<typeof FilePathRequestSchema>;
 type ExportManyRequest = z.infer<typeof ExportManyRequestSchema>;
@@ -103,14 +230,18 @@ type ImportRequest = z.infer<typeof ImportRequestSchema>;
 type ExportRequest = z.infer<typeof ExportRequestSchema>;
 
 export {
+  EditorRequestState,
   ExportManyRequestSchema,
   ExportRequestSchema,
   FileNameSchema,
   FilePathRequestSchema,
+  getCachedEditorExtensions,
+  getMarkdownManager,
   ImportRequestSchema,
   type ExportManyRequest,
   type ExportRequest,
   type FilePathRequest,
   type ImportContent,
   type ImportRequest,
+  type RequestState,
 };

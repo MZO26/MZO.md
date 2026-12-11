@@ -1,8 +1,8 @@
-import { noteStore, settingsStore, stateStore } from "@/state/state";
 import { compareNotes, rendererLogger } from "@/utils/helpers";
 import type { NoteListItem } from "@shared/schemas/note-schema";
 import type { AppSettings } from "@shared/schemas/store-schema";
 import type { Result } from "@shared/shared-types";
+import { noteStore, settingsStore, stateStore } from "@shared/state";
 
 function syncSettingsStore(settingsResult: Result<Readonly<AppSettings>>): Readonly<AppSettings> {
   if (!settingsResult.success) {

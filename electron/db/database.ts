@@ -12,8 +12,8 @@ import {
   IdsSchema,
   ImageRowSchema,
   LinksSchema,
-  NoteFromDB,
   NoteListItemFromDB,
+  NoteSchema,
   RelatedNotesSchema,
   TagsSchema,
   TitleAndIdSchema,
@@ -497,7 +497,7 @@ class AppDB {
     const tagMap = this.getTagMapAll() ?? new Map();
     const linkMap = this.getLinkMapAll() ?? new Map();
     for (const row of this.getAllBackupStmt.iterate() as IterableIterator<NoteRow>) {
-      const validatedNote = validation(NoteFromDB, {
+      const validatedNote = validation(NoteSchema, {
         ...row,
         content: DbContentCodec.decode(row.content),
         pinned: DbBoolCodec.decode(row.pinned),
@@ -514,7 +514,7 @@ class AppDB {
     if (!row) {
       throw new AppBackendError(AppErrorCode.DBError);
     }
-    return validation(NoteFromDB, {
+    return validation(NoteSchema, {
       ...row,
       content: DbContentCodec.decode(row.content),
       pinned: DbBoolCodec.decode(row.pinned),
@@ -531,7 +531,7 @@ class AppDB {
     const tagMap = this.getTagMapMany(ids) ?? [];
     const linkMap = this.getLinkMapMany(ids) ?? [];
     return rows.map((row) => {
-      return validation(NoteFromDB, {
+      return validation(NoteSchema, {
         ...row,
         content: DbContentCodec.decode(row.content),
         pinned: DbBoolCodec.decode(row.pinned),

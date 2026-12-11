@@ -1,4 +1,4 @@
-import { AppBackendError, AppErrorCode } from "@shared/errors";
+import { withTimeout } from "@electron/helpers";
 import type { LogArgs, LogSource } from "@shared/shared-types";
 import { app } from "electron";
 import fs from "node:fs/promises";
@@ -44,20 +44,6 @@ async function flushLogs(timeoutMs: number) {
     await withTimeout(LoggingAppState.writeChain, timeoutMs);
   } catch (error: unknown) {
     console.error("[LogFileWriter Flush Error]:", error);
-  }
-}
-
-async function withTimeout<T>(task: Promise<T>, timeoutMs: number): Promise<T> {
-  let timerId: ReturnType<typeof setTimeout> | undefined;
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    timerId = setTimeout(() => {
-      reject(new AppBackendError(AppErrorCode.CancelledOperation));
-    }, timeoutMs);
-  });
-  try {
-    return await Promise.race([task, timeoutPromise]);
-  } finally {
-    if (timerId !== undefined) clearTimeout(timerId);
   }
 }
 

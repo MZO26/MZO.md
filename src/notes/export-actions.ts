@@ -1,9 +1,5 @@
 import { getNoteById } from "@/api/api";
-import {
-  getCachedEditorExtensions,
-  getDomParser,
-  getMarkdownManager,
-} from "@/components/editor/editor-actions";
+import { getDomParser } from "@/components/editor/editor-actions";
 import {
   getMermaid,
   getTheme,
@@ -20,7 +16,11 @@ import { rendererLogger } from "@/utils/helpers";
 import { showToast } from "@/utils/toast";
 import { AppErrorCode } from "@shared/errors";
 import type { Id, Note } from "@shared/schemas/note-schema";
-import type { ExportRequest } from "@shared/schemas/request-schema";
+import {
+  getCachedEditorExtensions,
+  getMarkdownManager,
+  type ExportRequest,
+} from "@shared/schemas/request-schema";
 import type { Result } from "@shared/shared-types";
 import { generateHTML } from "@tiptap/core";
 import DOMPurify from "dompurify";

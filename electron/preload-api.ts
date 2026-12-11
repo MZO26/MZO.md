@@ -57,6 +57,7 @@ const electronAPI = {
   zoom: (action: ZoomAction) => ipcRenderer.invoke(IPC_CHANNELS.APP_ZOOM, action),
   openExternal: (url: Url) => ipcRenderer.invoke(IPC_CHANNELS.OPEN_EXTERNAL, url),
   openAppPath: () => ipcRenderer.invoke(IPC_CHANNELS.OPEN_APP_PATH),
+  copyMcpConfig: () => ipcRenderer.invoke(IPC_CHANNELS.COPY_MCP_CONFIG),
 };
 
 const noteAPI = {

@@ -9,7 +9,6 @@ import {
 } from "@/components/quick-switch/quick-switch-actions";
 import type { QuickSwitchState } from "@/components/quick-switch/quick-switch-init";
 import { sanitizeSnippets } from "@/components/sidebar/sidebar-ui";
-import { noteStore, stateStore } from "@/state/state";
 import { rendererLogger, withLatestGuard } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
 import type {
@@ -19,6 +18,7 @@ import type {
 } from "@/utils/types";
 import { isNoteID, type Id, type SearchQuery } from "@shared/schemas/note-schema";
 import { MAX_SEARCH_LENGTH, MIN_SEARCH_LENGTH } from "@shared/shared-constants";
+import { noteStore, stateStore } from "@shared/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
 
 const WORD_BOUNDARY = /[\s\-_/:.|()[\]{}]/;

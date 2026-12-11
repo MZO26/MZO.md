@@ -4,12 +4,12 @@ import { editorCommands } from "@/components/editor/editor-commands";
 import type { QuickSwitchState } from "@/components/quick-switch/quick-switch-init";
 import { renderTitleList } from "@/components/quick-switch/quick-switch-ui";
 import { settingsCommands, type SettingEventStrings } from "@/settings/settings-commands";
-import { noteStore, settingsStore, stateStore } from "@/state/state";
 import { UNTAGGED } from "@/utils/constants";
 import { memoize, rendererLogger } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
 import type { NoteSection, QuickSwitchDisplayBadge, Sections } from "@/utils/types";
 import { isNoteID, type Id, type Link, type NoteListItem } from "@shared/schemas/note-schema";
+import { noteStore, settingsStore, stateStore } from "@shared/state";
 
 function tokenize(text: string) {
   if (!text) return [];

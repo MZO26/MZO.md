@@ -1,35 +1,47 @@
 {
-  "files": [],
-  "references": [{ "path": "./tsconfig.node.json" }, { "path": "./tsconfig.web.json" }],
   "compilerOptions": {
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "resolveJsonModule": true,
-
     "module": "esnext",
     "target": "esnext",
     "moduleResolution": "bundler",
-
-    // Stricter Typechecking Options
+    "rootDir": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@shared/*": ["./shared/*"],
+      "@electron/*": ["./electron/*"]
+    },
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "lib": ["esnext", "DOM", "DOM.Iterable"],
+    "types": ["node", "electron", "electron-vite/node"],
+    "noEmit": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "noPropertyAccessFromIndexSignature": true,
     "strictBuiltinIteratorReturn": true,
-
-    // Control Flow & Code Quality
+    "useUnknownInCatchVariables": true,
     "noImplicitReturns": true,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
-
-    // Module & Bundler Safety
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
-  }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "shared/**/*.ts",
+    "shared/**/*.d.ts",
+    "electron/**/*.ts",
+    "electron.vite.config.ts",
+    "eslint.config.mts",
+    "prettier.config.mts"
+  ],
+  "exclude": ["node_modules", "dist", "dist-electron"]
 }

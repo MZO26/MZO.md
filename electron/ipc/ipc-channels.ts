@@ -6,6 +6,7 @@ const IPC_CHANNELS = {
   SET_THEME: "electron:set-theme",
   APP_PIN: "electron:app-pin",
   WRITE_IMAGE: "electron:write-image",
+  COPY_MCP_CONFIG: "electron:copy-mpc-config",
   // settings api
   APP_ZOOM: "setting:app-zoom",
   GET_SETTING: "setting:get-setting",

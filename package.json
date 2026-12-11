@@ -23,7 +23,8 @@
     "start": "electron-vite preview",
     "dev": "electron-vite dev --watch",
     "dev:renderer": "electron-vite dev --rendererOnly",
-    "build": "electron-vite build",
+    "build:mcp": "esbuild electron/mcp/mcp.ts --bundle --platform=node --format=cjs --external:node:* --define:import.meta.env.DEV=false --outfile=dist-electron/main/mcp.js",
+    "build": "electron-vite build && npm run build:mcp",
     "pack:mac": "npm run build && electron-builder --mac",
     "pack:win": "npm run build && electron-builder --win",
     "pack:linux": "npm run build && electron-builder --linux"
@@ -41,6 +42,7 @@
     },
     "files": [
       "dist-electron/**/*",
+      "!dist-electron/main/mcp.js",
       "dist/**/*",
       "package.json",
       "shared/pdf/**/*",
@@ -50,6 +52,12 @@
       "!**/test/**",
       "!**/__tests__/**",
       "!**/src/**"
+    ],
+    "extraResources": [
+      {
+        "from": "dist-electron/main/mcp.js",
+        "to": "mcp/mcp.js"
+      }
     ],
     "mac": {
       "target": [
@@ -104,6 +112,7 @@
   },
   "homepage": "https://github.com/MZO26/MZO.md#readme",
   "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
     "@tiptap/core": "^3.34.0",
     "@tiptap/extension-code-block-lowlight": "^3.34.0",
     "@tiptap/extension-image": "^3.34.0",
@@ -123,6 +132,7 @@
     "electron": "^45.3.2",
     "electron-builder": "^26.18.1",
     "electron-vite": "^6.0.0",
+    "esbuild": "0.28.2",
     "eslint": "^10.15.0",
     "knip": "6.50.0",
     "prettier": "^3.10.1",

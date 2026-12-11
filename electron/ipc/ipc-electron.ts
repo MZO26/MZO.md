@@ -1,6 +1,8 @@
 import { buildContextMenu } from "@electron/context-menu";
+import db from "@electron/db/database";
 import { handleImageWriteMany } from "@electron/fs/fs-image";
 import { serializeArg, writeErrorLog } from "@electron/fs/fs-log";
+import { buildMcpConfig } from "@electron/handler/mcp-config-handler";
 import { processUrl } from "@electron/handler/navigation-handler";
 import { mainLogger } from "@electron/handler/permission-handler";
 import { IPC_CHANNELS } from "@electron/ipc/ipc-channels";
@@ -16,7 +18,7 @@ import { AppBackendError, AppErrorCode } from "@shared/errors";
 import { ExternalUrlSchema, isMenuType } from "@shared/schemas/electron-schema";
 import { ImagePayloadsSchema } from "@shared/schemas/image-schema";
 import { StoreSchema } from "@shared/schemas/store-schema";
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { app, BrowserWindow, clipboard, ipcMain, shell } from "electron";
 
 function registerElectronIpc() {
   ipcMain.on(IPC_CHANNELS.SHOW_CONTEXT_MENU, (e, type: unknown, payload: unknown) => {
@@ -50,6 +52,18 @@ function registerElectronIpc() {
     if (message === undefined) return;
     writeErrorLog("renderer", [message, ...meta]);
   });
+
+  ipcMain.handle(
+    IPC_CHANNELS.COPY_MCP_CONFIG,
+    withErrorHandling(async (e) => {
+      validateSender(e);
+      if (!checkRateLimit(IPC_CHANNELS.COPY_MCP_CONFIG, LIMITS.READ_LIGHT))
+        throw new AppBackendError(AppErrorCode.RateLimitError);
+      const dbPath = db.pathDb();
+      const json = buildMcpConfig(dbPath);
+      return await clipboard.writeText(json);
+    }),
+  );
 
   ipcMain.handle(
     IPC_CHANNELS.OPEN_EXTERNAL,

@@ -1,3 +1,5 @@
+import type { Config } from "dompurify";
+
 const NAV_KEYS = new Set(["ArrowDown", "ArrowUp", "Enter", "Backspace"]);
 
 const DEBOUNCE_MS = {
@@ -23,8 +25,6 @@ const MAX_SIZE = 25 * 1024 * 1024; // 25MB -> 25MB * 1024 = 25,600KB -> *1024 = 
 const YIELD_MS = 300;
 
 const MAX_FILE_DROPS = 1000;
-
-const MAX_DROP_PASTE_CHARACTERS = 2_000_000;
 
 const MAX_DROP_LENGTH = 100;
 
@@ -63,55 +63,14 @@ const MOVEABLE_CONTAINERS = new Set([
   "callout",
 ]);
 
-const DOMPURIFY_CONFIG = {
-  FORBID_TAGS: [
-    "script",
-    "style",
-    "iframe",
-    "object",
-    "embed",
-    "form",
-    "button",
-    "select",
-    "textarea",
-    "base",
-    "link",
-    "meta",
-    "noscript",
-    "template",
-  ],
-  FORBID_ATTR: [
-    "onerror",
-    "onload",
-    "onclick",
-    "onmouseover",
-    "onmouseout",
-    "onmouseenter",
-    "onmouseleave",
-    "onfocus",
-    "onblur",
-    "onchange",
-    "oninput",
-    "onsubmit",
-    "onreset",
-    "onkeydown",
-    "onkeyup",
-    "onkeypress",
-    "oncontextmenu",
-    "ondblclick",
-    "ondrag",
-    "ondrop",
-    "style",
-    "formaction",
-    "srcdoc",
-    "xlink:href",
-  ],
-  ALLOW_ONLY_SAFE_URI_ATTRIBUTES: true,
+const DOMPURIFY_CONFIG: Config = {
+  FORBID_TAGS: ["style", "form", "button", "select", "textarea"],
+  FORBID_ATTR: ["style"],
   FORCE_BODY: true,
   ALLOWED_URI_REGEXP: /^(?:(?:https|appimg):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
 };
 
-const MERMAID_DOMPURIFY_CONFIG = {
+const MERMAID_DOMPURIFY_CONFIG: Config = {
   USE_PROFILES: { svg: true, svgFilters: true, html: true },
   ADD_TAGS: ["foreignobject"],
   ADD_ATTR: ["dominant-baseline"],
@@ -178,9 +137,9 @@ const EDITOR_WIDTH_LABELS = {
   wide: "SET_EDITOR_WIDTH_WIDE",
 } as const;
 
-const EDITOR_WIDTH = ["comfortable", "normal", "wide"] as const;
-
 const NOTE_SECTION = ["search", "recent", "backlink", "outgoing", "related", "create"] as const;
+
+const EDITOR_WIDTH = ["comfortable", "normal", "wide"] as const;
 
 export {
   ALLOWED_TYPES,
@@ -197,7 +156,6 @@ export {
   IMAGE_QUALITY,
   LIGHT_PRINT_VARIABLES,
   MAX_DROP_LENGTH,
-  MAX_DROP_PASTE_CHARACTERS,
   MAX_FILE_DROPS,
   MAX_SIZE,
   MAX_WORKER_TIMEOUT_MS,

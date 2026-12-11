@@ -1,43 +1,12 @@
-import { Callout } from "@/extensions/callouts";
-import { Placeholder } from "@/extensions/decorations/placeholder";
-import { Highlight } from "@/extensions/highlight";
-import { CustomBlockquote } from "@/extensions/overrides/blockquote";
-import { CodeblockHandler } from "@/extensions/overrides/codeblock/codeblock-handler";
-import { lowlight } from "@/extensions/overrides/codeblock/lowlight";
-import { assignHeadingIds, CustomHeading, TitleEnforcer } from "@/extensions/overrides/headings";
-import { LinkWithTitle } from "@/extensions/overrides/link";
-import { CustomUnderline } from "@/extensions/overrides/underline";
-import { Subscript, Superscript } from "@/extensions/subscript-superscript";
-import { NoteTag } from "@/extensions/tag/tag";
-import { WikiLink } from "@/extensions/wikilink/wikilinks";
-import { localStore } from "@/state/state";
 import { clearAllMemoizedCaches, rendererLogger } from "@/utils/helpers";
+import { assignHeadingIds } from "@shared/extensions/headings";
 import type { Id } from "@shared/schemas/note-schema";
+import { EditorRequestState, getMarkdownManager } from "@shared/schemas/request-schema";
 import { ALLOWED_PROTOCOLS } from "@shared/shared-constants";
+import { localStore } from "@shared/state";
 import { getHTMLFromFragment, type Editor, type JSONContent } from "@tiptap/core";
-import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
-import Image from "@tiptap/extension-image";
-import { ListKit } from "@tiptap/extension-list";
-import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
-import { Markdown, MarkdownManager } from "@tiptap/markdown";
-import type { Node as PMNode, Schema } from "@tiptap/pm/model";
+import { Mark, type Node as PMNode, type Schema } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
-import StarterKit from "@tiptap/starter-kit";
-
-// actions that don't require dom
-// (have to be compatible with worker)
-
-interface RequestState {
-  editorExtensions: ReturnType<typeof getRequestExtensions> | undefined;
-  markdownManager: MarkdownManager | undefined;
-  domParser: DOMParser | undefined;
-}
-
-const RequestState: RequestState = {
-  editorExtensions: undefined,
-  markdownManager: undefined,
-  domParser: undefined,
-};
 
 function recreateEditorState(editor: Editor, doc: JSONContent) {
   const { schema } = editor;
@@ -64,109 +33,7 @@ function recreateEditorState(editor: Editor, doc: JSONContent) {
   clearAllMemoizedCaches();
 }
 
-function getCachedEditorExtensions() {
-  return (RequestState.editorExtensions ??= getRequestExtensions());
-}
-
-const getDomParser = (): DOMParser => (RequestState.domParser ??= new DOMParser());
-
-function getMarkdownManager() {
-  return (RequestState.markdownManager ??= new MarkdownManager({
-    extensions: getCachedEditorExtensions(),
-  }));
-}
-
-function getRequestExtensions() {
-  return [
-    Markdown,
-    CustomUnderline,
-    Highlight,
-    Placeholder,
-    WikiLink,
-    NoteTag,
-    Image.configure({
-      allowBase64: true,
-      resize: {
-        enabled: true,
-        directions: ["bottom-right"],
-        minWidth: 50,
-        minHeight: 50,
-        alwaysPreserveAspectRatio: true,
-      },
-      HTMLAttributes: { loading: "lazy" },
-    }),
-    Table.configure({
-      resizable: true,
-      allowTableNodeSelection: true,
-      lastColumnResizable: true,
-      handleWidth: 5,
-      HTMLAttributes: { class: "table" },
-    }),
-    TableRow,
-    TableHeader.configure({
-      HTMLAttributes: { class: "th" },
-    }),
-    TableCell.configure({
-      HTMLAttributes: { class: "td" },
-    }),
-    CustomHeading.configure({
-      levels: [1, 2, 3, 4, 5, 6],
-    }),
-    Subscript,
-    Superscript,
-    StarterKit.configure({
-      codeBlock: false,
-      heading: false,
-      underline: false,
-      blockquote: false,
-      undoRedo: {
-        depth: 20,
-      },
-      link: false,
-      dropcursor: {
-        width: 2,
-        class: "editor-dropcursor",
-      },
-    }),
-    ListKit.configure({
-      bulletList: false,
-      orderedList: false,
-      listItem: false,
-      listKeymap: false,
-      taskItem: {
-        nested: false,
-      },
-    }),
-    LinkWithTitle.configure({
-      openOnClick: false,
-      defaultProtocol: "https",
-      autolink: true,
-      linkOnPaste: true,
-      HTMLAttributes: {
-        target: "_blank",
-        rel: "noopener noreferrer",
-      },
-      isAllowedUri: (url, ctx) => {
-        if (!ctx.defaultValidate(url)) return false;
-        return true;
-      },
-    }),
-    CodeBlockLowlight.configure({
-      lowlight,
-      enableTabIndentation: true,
-      tabSize: 2,
-      defaultLanguage: "text",
-      HTMLAttributes: {
-        spellcheck: false,
-      },
-    }),
-    CodeblockHandler,
-    CustomBlockquote,
-    TitleEnforcer,
-    Callout,
-    CustomUnderline,
-  ];
-}
+const getDomParser = (): DOMParser => (EditorRequestState.domParser ??= new DOMParser());
 
 function getHTMLContentBetween(editor: Editor, from: number, to: number) {
   const { doc } = editor.state;
@@ -231,28 +98,10 @@ function isSafeExternalUrl(url: string) {
   return ALLOWED_PROTOCOLS.has(parsed.protocol);
 }
 
-const EXCLUSIVE_MARK = new Set(["code"]);
-
-function resolveMarkConflicts(nodes: JSONContent[]): JSONContent[] {
-  return nodes.flatMap((node) => {
-    if (node.type === "text" && !node.text) return [];
-    if (node.type === "text" && node.marks?.length) {
-      const exclusive = node.marks.find((m) => EXCLUSIVE_MARK.has(m.type));
-      if (exclusive) {
-        return [{ ...node, marks: [exclusive] }];
-      }
-    }
-    if (node.content) {
-      return [{ ...node, content: resolveMarkConflicts(node.content) }];
-    }
-    return [node];
-  });
-}
-
-function unwrap(json: JSONContent | JSONContent[]): JSONContent[] {
-  if (Array.isArray(json)) return json;
-  if (json.type === "doc" && Array.isArray(json.content)) return json.content;
-  return [json];
+function sanitizeDoc(raw: unknown, schema: Schema): JSONContent | undefined {
+  const doc = ensureEditorDoc(raw);
+  if (!doc) return undefined;
+  return sanitizeContent(doc, schema) ?? undefined;
 }
 
 function isNode(val: unknown): val is JSONContent {
@@ -261,12 +110,13 @@ function isNode(val: unknown): val is JSONContent {
     val !== null &&
     !Array.isArray(val) &&
     "type" in val &&
-    typeof val.type === "string"
+    typeof val.type === "string" &&
+    val.type.length > 0
   );
 }
 
 function isNodeArray(val: unknown): val is JSONContent[] {
-  return Array.isArray(val) && (val.length === 0 || isNode(val[0]));
+  return Array.isArray(val) && val.every(isNode);
 }
 
 function ensureEditorDoc(input: unknown): JSONContent | undefined {
@@ -297,33 +147,28 @@ function tryParse(doc: JSONContent | null, schema: Schema): PMNode | null {
     return null;
   }
 }
-function sanitizeContent(node: JSONContent, schema: Schema, needsBlock = false) {
-  if (node.type && !Object.hasOwn(schema.nodes, node.type)) {
-    const text = extractText(node);
-    if (!text) return null;
-    return needsBlock
-      ? { type: "paragraph", content: [{ type: "text", text }] }
-      : { type: "text", text };
-  }
+
+function sanitizeContent(node: JSONContent, schema: Schema): JSONContent | null {
+  if (node.type === "text" && !node.text) return null;
+  if (node.type && !Object.hasOwn(schema.nodes, node.type)) return null;
   const result: JSONContent = { ...node };
   if (node.marks) {
-    result.marks = node.marks.filter((m) => Object.hasOwn(schema.marks, m.type));
+    let markSet: readonly Mark[] = Mark.none;
+    for (const m of node.marks) {
+      if (!Object.hasOwn(schema.marks, m.type)) continue;
+      try {
+        markSet = schema.markFromJSON(m).addToSet(markSet);
+      } catch {}
+    }
+    result.marks = markSet.map((m) => m.toJSON());
   }
   if (node.content) {
-    const childNeedsBlock = node.type ? !schema.nodes[node.type]?.isTextblock : false;
     result.content = node.content.flatMap((child) => {
-      const res = sanitizeContent(child, schema, childNeedsBlock);
+      const res = sanitizeContent(child, schema);
       return res ? [res] : [];
     });
   }
   return result;
-}
-
-function extractText(node: JSONContent): string {
-  if (typeof node.text === "string") return node.text;
-  if (node.content?.length) return node.content.map(extractText).join("");
-  const attrs = Object.entries(node.attrs ?? {}).filter(([, v]) => v != null && v !== "");
-  return attrs.length ? `[${node.type} ${JSON.stringify(Object.fromEntries(attrs))}]` : "";
 }
 
 function looksLikeMarkdown(text: string) {
@@ -384,16 +229,13 @@ const blockPatterns = [
 
 export {
   ensureEditorDoc,
-  getCachedEditorExtensions,
   getDomParser,
   getEditorPos,
   getHTMLContentBetween,
   getMarkdownContentBetween,
-  getMarkdownManager,
   isSafeExternalUrl,
   looksLikeMarkdown,
   recreateEditorState,
-  resolveMarkConflicts,
+  sanitizeDoc,
   setSelection,
-  unwrap,
 };

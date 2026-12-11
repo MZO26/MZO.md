@@ -1,26 +1,30 @@
-import { resolveMarkConflicts, unwrap } from "@/components/editor/editor-actions";
 import { isValidExtension } from "@/components/sidebar/sidebar-file-drop";
 import { processAndInsertImages } from "@/extensions/overrides/image/image";
 import { normalizeFileContent } from "@/notes/import-actions";
-import { ALLOWED_TYPES, MAX_DROP_LENGTH, MAX_DROP_PASTE_CHARACTERS } from "@/utils/constants";
+import { ALLOWED_TYPES, MAX_DROP_LENGTH } from "@/utils/constants";
 import { getExtension, rendererLogger } from "@/utils/helpers";
+import { useCore } from "@/utils/registry";
+import { createGlobalSpinner } from "@/utils/ui";
 import { MAX_BYTES_FILE } from "@shared/shared-constants";
 import { type Editor, Extension, type JSONContent } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 
 async function processSingleFile(file: File): Promise<JSONContent[]> {
+  const { editor } = useCore("editor");
   const extension = getExtension(file.name);
-  if (!isValidExtension(extension) || file.size > MAX_BYTES_FILE) return [];
+  if (!isValidExtension(extension) || file.size > MAX_BYTES_FILE) {
+    rendererLogger.devLog(
+      `[processDroppedFiles]: Rejected invalid extension or file with size ${file.size}`,
+    );
+    return [];
+  }
   try {
     const content = await file.text();
-    if (content.length > MAX_DROP_PASTE_CHARACTERS) return [];
-    const json = await normalizeFileContent({
-      fileName: file.name,
-      content,
-      extension,
-    });
-    if (!json) return [];
-    return resolveMarkConflicts(unwrap(json));
+    const doc = await normalizeFileContent(
+      { fileName: file.name, content, extension },
+      editor.state.schema,
+    );
+    return doc?.content ?? [];
   } catch (error) {
     rendererLogger.appError(`[processDroppedFiles]: Failed to process ${file.name}:`, error);
     return [];
@@ -69,7 +73,8 @@ export const DropHandler = Extension.create({
             const { images = [], content = [] } = Object.groupBy(dropCandidates, (f) =>
               ALLOWED_TYPES.includes(f.type) ? "images" : "content",
             );
-            void (async () => {
+            const loading = createGlobalSpinner(200);
+            void loading.wrap(async () => {
               try {
                 if (images.length > 0) {
                   await processAndInsertImages(images, editor, dropPos);
@@ -80,7 +85,7 @@ export const DropHandler = Extension.create({
               } catch (error) {
                 rendererLogger.appError("[DropHandler]: Failed to process dropped file:", error);
               }
-            })();
+            });
             return true;
           },
         },

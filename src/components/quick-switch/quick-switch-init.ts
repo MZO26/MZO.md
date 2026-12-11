@@ -4,7 +4,6 @@ import { handleListKeydown } from "@/components/quick-switch/quick-switch-naviga
 import { filterTitles } from "@/components/quick-switch/quick-switch-search";
 import { selectActive, setShortcuts } from "@/components/quick-switch/quick-switch-ui";
 import { waitForFlush } from "@/notes/note-actions";
-import { stateStore } from "@/state/state";
 import { DEBOUNCE_MS } from "@/utils/constants";
 import {
   closeOtherDialogs,
@@ -17,6 +16,7 @@ import { useDialog } from "@/utils/registry";
 import type { ImageItem, QuickSwitchDisplayBadge } from "@/utils/types";
 import { type SearchQuery } from "@shared/schemas/note-schema";
 import { APP_EVENTS } from "@shared/shared-constants";
+import { stateStore } from "@shared/state";
 import type { Editor } from "@tiptap/core";
 
 export interface QuickSwitchState {

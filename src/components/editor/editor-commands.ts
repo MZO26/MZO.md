@@ -4,14 +4,14 @@ import {
   type EditorEventStrings,
   type ListenerMap,
 } from "@/api/event-emitter";
-import { type CalloutType } from "@/extensions/callouts";
 import { toggleSingleCodeBlock } from "@/extensions/overrides/codeblock/codeblock-handler";
 import { promptImageUpload } from "@/extensions/overrides/image/image";
-import { keysOf } from "@/state/state";
 import { CALLOUT_LABELS } from "@/utils/constants";
 import type { Action } from "@/utils/types";
+import { type CalloutType } from "@shared/extensions/callouts";
 import { EDITOR_EVENTS } from "@shared/shared-constants";
 import type { AppEvent, EditorCommands } from "@shared/shared-types";
+import { keysOf } from "@shared/state";
 import { type Editor } from "@tiptap/core";
 
 const editorCommands: Record<EditorEventStrings, EditorCommands> = {

@@ -1,4 +1,3 @@
-import { processWithLimit } from "@electron/concurrent";
 import {
   dedupeFileNames,
   getFilePath,
@@ -12,6 +11,7 @@ import {
   renderPDFCanvas,
 } from "@electron/handler/pdf-handler";
 import { mainLogger } from "@electron/handler/permission-handler";
+import { processWithLimit } from "@electron/helpers";
 import { AppBackendError, AppErrorCode } from "@shared/errors";
 import type { ExportRequest } from "@shared/schemas/request-schema";
 import type { PDFAssets } from "@shared/shared-types";

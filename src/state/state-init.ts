@@ -6,10 +6,10 @@ import { sidebarListener } from "@/components/sidebar/sidebar-views";
 import { TOOLBAR_ACTIONS } from "@/components/toolbar/toolbar-actions";
 import { buttonMap, updateActiveStates } from "@/components/toolbar/toolbar-factory";
 import { setFocusMode, setToolbarCollapsed } from "@/settings/setting-actions";
-import { localStore, noteStore, settingsStore, shallowEq, stateStore } from "@/state/state";
 import { closeOtherDialogs, rendererLogger } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
 import { setActiveItem } from "@/utils/ui";
+import { localStore, noteStore, settingsStore, shallowEq, stateStore } from "@shared/state";
 
 function initSubscriptions(sidebar: HTMLDivElement) {
   stateStore.subscribeSel(

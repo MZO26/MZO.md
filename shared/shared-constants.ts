@@ -126,6 +126,7 @@ const SETTING_EVENTS = {
   TOGGLE_FOCUS_MODE: "setting:toggle-focus-mode",
   TOGGLE_PIN_WINDOW: "setting:toggle-pin-window",
   TOGGLE_TOOLBAR: "setting:toggle-toolbar",
+  COPY_MCP_CONFIG: "setting:copy-mcp-config",
   SET_EDITOR_WIDTH_COMFORTABLE: "setting:set-editor-width-comfortable",
   SET_EDITOR_WIDTH_NORMAL: "setting:set-editor-width-normal",
   SET_EDITOR_WIDTH_WIDE: "setting:set-editor-width-wide",

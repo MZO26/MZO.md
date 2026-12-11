@@ -1,6 +1,6 @@
-import { processWithLimit } from "@electron/concurrent";
 import { sanitizeImportString } from "@electron/fs/fs-helpers";
 import { mainLogger } from "@electron/handler/permission-handler";
+import { processWithLimit } from "@electron/helpers";
 import { validation } from "@electron/ipc/ipc-validation";
 import { ImportRequestSchema, type ImportRequest } from "@shared/schemas/request-schema";
 import { MAX_BYTES_FILE, MAX_CHARACTERS } from "@shared/shared-constants";

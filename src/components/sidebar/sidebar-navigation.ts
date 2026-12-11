@@ -1,9 +1,9 @@
 import { triggerSingleDelete } from "@/components/sidebar/sidebar-triggers";
 import { handleSelectNote } from "@/notes/note-actions";
-import { noteStore, stateStore } from "@/state/state";
 import { rendererLogger } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
 import { type Id } from "@shared/schemas/note-schema";
+import { noteStore, stateStore } from "@shared/state";
 
 async function navigateSidebar(e: KeyboardEvent) {
   const visibleIds = noteStore.get("visibleIds");

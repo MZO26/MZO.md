@@ -1,9 +1,9 @@
 import { handleCreateWelcomeNote } from "@/notes/note-actions";
 import { handleUpdateSettings } from "@/settings/setting-actions";
-import { noteStore } from "@/state/state";
 import { IS_MAC, KEY_LABELS } from "@/utils/shortcuts";
 import type { ShortcutToken } from "@/utils/types";
 import type { AppSettings } from "@shared/schemas/store-schema";
+import { noteStore } from "@shared/state";
 
 export type WelcomeNote = {
   title: string;
@@ -69,10 +69,10 @@ Write directly in Markdown, use shortcuts, or toggle the toolbar (${k("mod", "."
 
 - **Bold** (\`**text**\`), *Italic* (\`*text*\`), ++Underline++ (\`++text++\`), ==Highlight== (\`==text==\`), and ~~Strikethrough~~ (\`~~text~~\`)
 - Subscript H~2~O (\`~text~\`), superscript E = mc^2^ (\`^text^\`), and inline code \`const ready = true;\` (\`\` \`code\` \`\`)
-- Headings (\`#\`–\`######\`), lists (\`- \`, \`1. \`, \`[] \`), and dividers (\`---\`)
+- Headings (\`#\`-\`######\`), lists (\`- \`, \`1. \`, \`[] \`), and dividers (\`---\`)
 
 \`\`\`ts
-// Code blocks: triple backticks or ${formatCombo("mod", "shift", "C")}
+// Code blocks: triple backticks or ${k("mod", "shift", "C")}
 const greeting = "Hello, notes!";
 \`\`\`
 

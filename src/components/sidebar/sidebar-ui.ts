@@ -1,4 +1,3 @@
-import { localStore, settingsStore } from "@/state/state";
 import { DOMPURIFY_CONFIG, SIDEBAR_ALL_NOTES_LIMIT, UNTAGGED } from "@/utils/constants";
 import { formatDate, formatExactDate } from "@/utils/date";
 import { rendererLogger } from "@/utils/helpers";
@@ -16,6 +15,7 @@ import {
 import { isNoteID, type NoteListItem } from "@shared/schemas/note-schema";
 import type { AppSettings } from "@shared/schemas/store-schema";
 import { UNTITLED } from "@shared/shared-constants";
+import { localStore, settingsStore } from "@shared/state";
 import DOMPurify from "dompurify";
 
 const getNoteItemClone = createTemplateCloner("noteItemTemplate", isDiv);

@@ -1,11 +1,11 @@
 import { handleSidebarChange } from "@/components/sidebar/sidebar-ui";
 import { handleUpdateSettings } from "@/settings/setting-actions";
-import { noteStore, settingsStore, stateStore } from "@/state/state";
 import { UNTAGGED } from "@/utils/constants";
 import { compareNotes, rendererLogger } from "@/utils/helpers";
 import { useUI } from "@/utils/registry";
 import type { SidebarParams } from "@/utils/types";
 import type { Id, NoteListItem } from "@shared/schemas/note-schema";
+import { noteStore, settingsStore, stateStore } from "@shared/state";
 
 let sidebarUpdatePending = false;
 

@@ -1,17 +1,20 @@
 import { exportManyNotes, getAllBackup, getManyById, pinMany } from "@/api/api";
-import { getCachedEditorExtensions, getMarkdownManager } from "@/components/editor/editor-actions";
 import { updateSelectionUI } from "@/components/sidebar/sidebar-ui";
 import { getBatchExportContent } from "@/notes/export-actions";
 import { handleDeleteManyNotes } from "@/notes/note-actions";
-import { noteStore, stateStore } from "@/state/state";
 import { SIDEBAR_ALL_NOTES_LIMIT } from "@/utils/constants";
 import { confirmWithDialog, rendererLogger } from "@/utils/helpers";
 import { useDialog } from "@/utils/registry";
 import { showToast } from "@/utils/toast";
 import { requireElement } from "@/utils/ui";
 import type { Id } from "@shared/schemas/note-schema";
-import type { ExportRequest } from "@shared/schemas/request-schema";
+import {
+  getCachedEditorExtensions,
+  getMarkdownManager,
+  type ExportRequest,
+} from "@shared/schemas/request-schema";
 import { MAX_CHARACTERS } from "@shared/shared-constants";
+import { noteStore, stateStore } from "@shared/state";
 import { generateHTML, generateText } from "@tiptap/core";
 
 let selectionUpdatePending = false;

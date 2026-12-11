@@ -12,17 +12,15 @@ Built with Electron, TypeScript, SQLite, and TipTap / ProseMirror.
 - Connect and organize notes with links and tags
 - Export notes to Markdown, Plain Text, HTML, JSON and PDF
 - Import notes from Markdown, Plain Text, HTML and JSON
+- Optional read-only MCP server for AI access to 'mcp'-tagged notes
 
 ## Stack
 
 - Electron
 - TypeScript
 - TipTap / ProseMirror
-- electron-vite
 - Vite
-- DOMPurify
 - Zod
-- Lucide
 
 ## Install
 

@@ -3,7 +3,6 @@ import { recreateEditorState } from "@/components/editor/editor-actions";
 import { editorCommands, registerCommands } from "@/components/editor/editor-commands";
 import { updateStats } from "@/components/editor/editor-ui";
 import { applyView, restoreSidebarScope } from "@/components/sidebar/sidebar-views";
-import { Callout } from "@/extensions/callouts";
 import { SelectionHighlight } from "@/extensions/decorations/active-highlight";
 import { DuplicateLinkWidget } from "@/extensions/decorations/duplicate-link";
 import { NoteInfoWidget } from "@/extensions/decorations/note-info";
@@ -22,19 +21,12 @@ import {
   KbSelectionCommands,
   SelectionWrapper,
 } from "@/extensions/editor-handler/selection-wrappers";
-import { Highlight } from "@/extensions/highlight";
 import { InputRules } from "@/extensions/input-rules";
-import { CustomBlockquote } from "@/extensions/overrides/blockquote";
 import { CodeblockHandler } from "@/extensions/overrides/codeblock/codeblock-handler";
-import { lowlight } from "@/extensions/overrides/codeblock/lowlight";
 import { MermaidBlock } from "@/extensions/overrides/codeblock/mermaid";
-import { CustomHeading, TitleEnforcer } from "@/extensions/overrides/headings";
 import { stripRemoteImages } from "@/extensions/overrides/image/image";
-import { LinkWithTitle } from "@/extensions/overrides/link";
 import { TableHandler } from "@/extensions/overrides/table-handler";
-import { CustomUnderline } from "@/extensions/overrides/underline";
 import { DocSearch } from "@/extensions/search-replace";
-import { Subscript, Superscript } from "@/extensions/subscript-superscript";
 import { NoteTagHandler } from "@/extensions/tag/tag-handler";
 import { TextMetrics } from "@/extensions/text-metrics";
 import { initTableOfContents } from "@/extensions/toc";
@@ -44,14 +36,22 @@ import {
   WikilinkHandler,
 } from "@/extensions/wikilink/wikilink-handler";
 import { debouncedSaveNote, handleSelectNote, waitForFlush } from "@/notes/note-actions";
-import { noteStore, stateStore } from "@/state/state";
 import { NODE_BASELINE, YIELD_MS } from "@/utils/constants";
 import { rendererLogger, sleep } from "@/utils/helpers";
 import { showToast } from "@/utils/toast";
 import { createGlobalSpinner, requireElement } from "@/utils/ui";
+import { CustomBlockquote } from "@shared/extensions/blockquote";
+import { Callout } from "@shared/extensions/callouts";
+import { CustomHeading, TitleEnforcer } from "@shared/extensions/headings";
+import { Highlight } from "@shared/extensions/highlight";
+import { LinkWithTitle } from "@shared/extensions/link";
+import { lowlight } from "@shared/extensions/lowlight";
+import { Subscript, Superscript } from "@shared/extensions/subscript-superscript";
+import { CustomUnderline } from "@shared/extensions/underline";
 import { isNoteID, type Id, type Note } from "@shared/schemas/note-schema";
 import type { AppSettings } from "@shared/schemas/store-schema";
 import { APP_EVENTS, EMPTY_DOC, MAX_CHARACTERS } from "@shared/shared-constants";
+import { noteStore, stateStore } from "@shared/state";
 import { Editor } from "@tiptap/core";
 import Image from "@tiptap/extension-image";
 import { ListKit } from "@tiptap/extension-list";

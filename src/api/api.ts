@@ -140,11 +140,16 @@ async function openAppPath(): Promise<Result<boolean>> {
   return invoke(() => window.electronAPI.openAppPath());
 }
 
+async function copyMcpConfig(): Promise<Result<void>> {
+  return invoke(() => window.electronAPI.copyMcpConfig());
+}
+
 async function pinWindow(): Promise<Result<boolean>> {
   return invoke(() => window.electronAPI.windowPin());
 }
 
 export {
+  copyMcpConfig,
   createManyNotes,
   createNote,
   databaseBackup,

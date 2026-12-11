@@ -1,6 +1,6 @@
-import { processWithLimit } from "@electron/concurrent";
 import db from "@electron/db/database";
 import { mainLogger } from "@electron/handler/permission-handler";
+import { processWithLimit } from "@electron/helpers";
 import { AppBackendError, AppErrorCode } from "@shared/errors";
 import { IMG_HASH_REGEX, type ImagePayload } from "@shared/schemas/image-schema";
 import { ONE_MINUTE } from "@shared/shared-constants";

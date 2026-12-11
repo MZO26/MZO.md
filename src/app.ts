@@ -9,7 +9,6 @@ import { initToolbar } from "@/components/toolbar/toolbar-init";
 import { openInitialNote } from "@/notes/note-actions";
 import { maybeSeedWelcomeNote } from "@/notes/welcome-note";
 import { applySettings } from "@/settings/setting-actions";
-import { noteStore } from "@/state/state";
 import { initSubscriptions } from "@/state/state-init";
 import { syncNoteStore, syncSettingsStore, syncStateStore } from "@/state/state-sync";
 import { startAppClock } from "@/utils/date";
@@ -23,6 +22,7 @@ import {
   useCore,
 } from "@/utils/registry";
 import { initGlobalShortcuts } from "@/utils/shortcuts";
+import { noteStore } from "@shared/state";
 
 async function initApp() {
   const notesResult = await getAll();

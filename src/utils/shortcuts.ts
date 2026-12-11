@@ -1,10 +1,10 @@
 import { handleZoom } from "@/api/api";
 import { appEvents } from "@/api/event-emitter";
-import { stateStore } from "@/state/state";
 import { createAsyncHandler } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
 import type { ShortcutToken } from "@/utils/types";
 import { APP_EVENTS } from "@shared/shared-constants";
+import { stateStore } from "@shared/state";
 
 const IS_MAC: boolean = window.envAPI.isMac ?? navigator.userAgent.includes("Mac");
 

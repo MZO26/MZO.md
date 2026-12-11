@@ -3,6 +3,7 @@ import { openDailyNote } from "@/notes/note-actions";
 import {
   backupDb,
   backupFileCommand,
+  copyConfig,
   exportCommand,
   handleOpenWelcomeNote,
   openPath,
@@ -17,11 +18,11 @@ import {
   updateSpellcheck,
   updateTheme,
 } from "@/settings/setting-actions";
-import { localStore, settingsStore, stateStore } from "@/state/state";
 import { rendererLogger } from "@/utils/helpers";
 import { isFocusActive } from "@/utils/shortcuts";
 import { type SETTING_EVENTS } from "@shared/shared-constants";
 import type { SettingCommands } from "@shared/shared-types";
+import { localStore, settingsStore, stateStore } from "@shared/state";
 
 export type SettingEventStrings = (typeof SETTING_EVENTS)[keyof typeof SETTING_EVENTS];
 
@@ -211,6 +212,11 @@ const settingsCommands: Record<SettingEventStrings, SettingCommands> = {
     run: async () => await handleOpenWelcomeNote(),
     isActive: () => false,
     label: "CREATE_WELCOME_NOTE",
+  },
+  "setting:copy-mcp-config": {
+    run: async () => await copyConfig(),
+    isActive: () => false,
+    label: "COPY_MCP_CONFIG",
   },
 };
 

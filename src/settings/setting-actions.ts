@@ -1,4 +1,5 @@
 import {
+  copyMcpConfig,
   databaseBackup,
   databaseBackupRestore,
   exportManyNotes,
@@ -11,7 +12,6 @@ import { triggerSingleExport } from "@/components/sidebar/sidebar-triggers";
 import { getBatchExportContent } from "@/notes/export-actions";
 import { handleCreateWelcomeNote, handleSelectNote } from "@/notes/note-actions";
 import { createWelcomeNote } from "@/notes/welcome-note";
-import { localStore, noteStore, settingsStore, stateStore } from "@/state/state";
 import {
   BACKUP_LABELS,
   CODE_THEME_MAP,
@@ -37,6 +37,7 @@ import type {
   Theme,
 } from "@shared/schemas/store-schema";
 import type { ResolvedTheme, Result } from "@shared/shared-types";
+import { localStore, noteStore, settingsStore, stateStore } from "@shared/state";
 
 const THEME_VALUES = ["system", "light", "light_warm", "dark", "dark_warm"] as const;
 
@@ -245,6 +246,16 @@ async function openPath() {
   }
 }
 
+async function copyConfig() {
+  const config = await copyMcpConfig();
+  if (!config.success) {
+    rendererLogger.appError("[Open-path]: Failed to open app path:", config.error);
+    showToast("Failed to copy mcp config", { type: "error" });
+    return;
+  }
+  showToast("Copied mcp config", { type: "info" });
+}
+
 function setEditorWidth(width: (typeof EDITOR_WIDTH)[number]) {
   return {
     run: () => {
@@ -311,6 +322,7 @@ export {
   applySettings,
   backupDb,
   backupFileCommand,
+  copyConfig,
   EXPORT_KEYS,
   exportCommand,
   handleOpenWelcomeNote,

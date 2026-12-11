@@ -1,5 +1,5 @@
-import { processWithLimit } from "@electron/concurrent";
 import { mainLogger } from "@electron/handler/permission-handler";
+import { processWithLimit } from "@electron/helpers";
 import { validation } from "@electron/ipc/ipc-validation";
 import { AppBackendError, AppErrorCode } from "@shared/errors";
 import { FileNameSchema, type ExportRequest } from "@shared/schemas/request-schema";

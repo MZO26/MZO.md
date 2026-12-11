@@ -25,12 +25,10 @@ import { initEditorContent } from "@/components/editor/editor-init";
 import { updateStats } from "@/components/editor/editor-ui";
 import { findExactMatch } from "@/components/quick-switch/quick-switch-search";
 import { applyView, restoreSidebarScope } from "@/components/sidebar/sidebar-views";
-import { addHeadingToDoc } from "@/extensions/overrides/headings";
 import { addActiveTagToDoc } from "@/extensions/tag/tag-handler";
 import { downgradeDocLinks } from "@/extensions/wikilink/wikilink-handler";
 import { setImportedContent } from "@/notes/import-actions";
 import type { WelcomeNote } from "@/notes/welcome-note";
-import { localStore, noteStore, stateStore } from "@/state/state";
 import { DEBOUNCE_MS, UNTAGGED } from "@/utils/constants";
 import { formatLocalDate } from "@/utils/date";
 import { debounce, omitKeys, rendererLogger, withPerformanceLog } from "@/utils/helpers";
@@ -38,6 +36,7 @@ import { useCore } from "@/utils/registry";
 import { showToast } from "@/utils/toast";
 import { createGlobalSpinner } from "@/utils/ui";
 import { workOnMarkdownParsing } from "@/utils/workers/worker-init";
+import { addHeadingToDoc } from "@shared/extensions/headings";
 import {
   isNoteID,
   type CreateNotePayload,
@@ -48,6 +47,7 @@ import {
 } from "@shared/schemas/note-schema";
 import type { FilePathRequest } from "@shared/schemas/request-schema";
 import { APP_EVENTS, EMPTY_DOC, MIN_SEARCH_LENGTH, UNTITLED } from "@shared/shared-constants";
+import { localStore, noteStore, stateStore } from "@shared/state";
 import type { JSONContent } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 

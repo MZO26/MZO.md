@@ -5,9 +5,9 @@ import {
   setupToolbarListeners,
   updateActiveStates,
 } from "@/components/toolbar/toolbar-factory";
-import { localStore, stateStore } from "@/state/state";
 import { requireElement } from "@/utils/ui";
 import { APP_EVENTS } from "@shared/shared-constants";
+import { localStore, stateStore } from "@shared/state";
 
 function initToolbar(editorContainer: HTMLDivElement) {
   const toolbarContainer = requireElement<HTMLDivElement>("#toolbar", editorContainer);

@@ -1,6 +1,6 @@
 import { toggleSingleCodeBlock } from "@/extensions/overrides/codeblock/codeblock-handler";
-import { noteStore } from "@/state/state";
 import { MOVEABLE_CONTAINERS } from "@/utils/constants";
+import { noteStore } from "@shared/state";
 import { type Editor, Extension } from "@tiptap/core";
 import type { ResolvedPos } from "@tiptap/pm/model";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";

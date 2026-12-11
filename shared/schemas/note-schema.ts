@@ -77,25 +77,17 @@ const NoteSchema = NoteTableSchema.extend({
   pinned: BoolSchema,
 });
 
-// DB Results (Content gets parsed / 0 or 1 gets converted to boolean). Links have new Schema
-const NoteFromDB = NoteSchema.extend({
-  content: EditorDocSchema,
-  links: LinksSchema,
-});
-
-const NoteListItemFromDB = NoteFromDB.omit({
+const NoteListItemFromDB = NoteSchema.omit({
   content: true,
   plain_text: true,
 }).readonly();
 
-// Payload Evaluation: Expects content to be stringified and converts booleans to 0 or 1 for DB
 const NoteToDBSchema = NoteTableSchema.extend({
   images: DbImageSchema,
   links: LinkPayloadSchema,
   tags: TagsSchema,
 });
 
-// Omitted values get generated in the DB. Links have their own Schema for Payload because DB expects them in an Array.
 const CreateNotePayloadSchema = NoteSchema.omit({
   id: true,
   created_at: true,
@@ -134,7 +126,7 @@ const TitleAndIdSchema = NoteSchema.pick({
 });
 
 const SearchResultSchema = TitleAndIdSchema.extend({
-  search_match: QuerySchema,
+  search_match: z.string(),
   rank: z.number(),
 });
 
@@ -190,13 +182,17 @@ export {
   isFlush,
   isNoteID,
   LinksSchema,
-  NoteFromDB,
   NoteListItemFromDB,
   NoteMenuPayloadSchema,
+  NoteSchema,
+  NoteTableSchema,
+  PlainTextSchema,
   QuerySchema,
   RelatedNotesSchema,
+  SearchResultSchema,
   TagsSchema,
   TitleAndIdSchema,
+  TitleSchema,
   UpdateNotePayloadSchema,
   type BoolDb,
   type CreateNotePayload,

@@ -44,6 +44,7 @@ interface ElectronAPI {
   zoom: (action: ZoomAction) => Promise<Result<number>>;
   openExternal: (url: Url) => Promise<Result<string | void>>;
   openAppPath: () => Promise<Result<boolean>>;
+  copyMcpConfig: () => Promise<Result<void>>;
 }
 
 interface NoteAPI {
@@ -146,6 +147,7 @@ export type {
   EditorCommands,
   ElectronAPI,
   EnvAPI,
+  Failure,
   ImportExtension,
   ImportStats,
   LogArgs,

@@ -1,9 +1,7 @@
 import { exportNote, getNoteById, pin } from "@/api/api";
 import {
-  getCachedEditorExtensions,
   getHTMLContentBetween,
   getMarkdownContentBetween,
-  getMarkdownManager,
 } from "@/components/editor/editor-actions";
 import { getExportContent } from "@/notes/export-actions";
 import {
@@ -12,13 +10,17 @@ import {
   handleExtractToNote,
   waitForFlush,
 } from "@/notes/note-actions";
-import { noteStore, stateStore } from "@/state/state";
 import { confirmWithDialog, rendererLogger } from "@/utils/helpers";
 import { useCore, useDialog } from "@/utils/registry";
 import { showToast } from "@/utils/toast";
 import { requireElement } from "@/utils/ui";
 import type { Id } from "@shared/schemas/note-schema";
-import type { ExportRequest } from "@shared/schemas/request-schema";
+import {
+  getCachedEditorExtensions,
+  getMarkdownManager,
+  type ExportRequest,
+} from "@shared/schemas/request-schema";
+import { noteStore, stateStore } from "@shared/state";
 import { generateHTML } from "@tiptap/core";
 
 async function triggerSingleExport(id: Id, extension: ExportRequest["extension"]) {

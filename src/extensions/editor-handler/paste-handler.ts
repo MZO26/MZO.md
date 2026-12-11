@@ -1,13 +1,11 @@
-import {
-  getMarkdownManager,
-  looksLikeMarkdown,
-  resolveMarkConflicts,
-} from "@/components/editor/editor-actions";
+import { looksLikeMarkdown, sanitizeDoc } from "@/components/editor/editor-actions";
 import { isValidExtension } from "@/components/sidebar/sidebar-file-drop";
 import { processDroppedFiles } from "@/extensions/editor-handler/drop-handler";
 import { processAndInsertImages } from "@/extensions/overrides/image/image";
 import { ALLOWED_TYPES, DOMPURIFY_CONFIG, MAX_DROP_LENGTH } from "@/utils/constants";
 import { getExtension, rendererLogger } from "@/utils/helpers";
+import { createGlobalSpinner } from "@/utils/ui";
+import { getMarkdownManager } from "@shared/schemas/request-schema";
 import { MAX_CHARACTERS } from "@shared/shared-constants";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -42,7 +40,8 @@ export const PasteHandler = Extension.create({
                 const { images = [], content = [] } = Object.groupBy(pasteCandidates, (f) =>
                   ALLOWED_TYPES.includes(f.type) ? "images" : "content",
                 );
-                void (async () => {
+                const loading = createGlobalSpinner(200);
+                void loading.wrap(async () => {
                   try {
                     if (images.length > 0) {
                       await processAndInsertImages(images, editor, editor.state.selection.from);
@@ -53,7 +52,7 @@ export const PasteHandler = Extension.create({
                   } catch (error) {
                     rendererLogger.appError("[PasteHandler]: File paste processing failed:", error);
                   }
-                })();
+                });
                 return true;
               }
             }
@@ -65,20 +64,23 @@ export const PasteHandler = Extension.create({
             }
             const isCodeEditorHtml = clipboardData.types.includes("vscode-editor-data");
             if ((!html || isCodeEditorHtml) && looksLikeMarkdown(plainText)) {
-              try {
-                const json = getMarkdownManager().parse(plainText);
-                if (!json.content) return false;
-                const resolved = resolveMarkConflicts(json.content);
-                event.preventDefault();
-                editor.commands.insertContent(resolved);
-                return true;
-              } catch (error) {
-                rendererLogger.appError(
-                  "[PasteHandler]: Failed to insert clipboard content",
-                  error,
-                );
-                return false;
-              }
+              const loading = createGlobalSpinner(200);
+              void loading.wrap(() => {
+                try {
+                  const json = getMarkdownManager().parse(plainText);
+                  const sanitized = sanitizeDoc(json, editor.state.schema);
+                  if (!sanitized?.content?.length) return false;
+                  event.preventDefault();
+                  editor.commands.insertContent(sanitized.content);
+                  return true;
+                } catch (error) {
+                  rendererLogger.appError(
+                    "[PasteHandler]: Failed to insert clipboard content",
+                    error,
+                  );
+                  return false;
+                }
+              });
             }
             return false;
           },
@@ -120,6 +122,7 @@ export const WordCleanup = Extension.create({
 
 export const SecurityCleanup = Extension.create({
   name: "securityCleanup",
+  priority: 1000,
   transformPastedHTML(html) {
     return DOMPurify.sanitize(html, DOMPURIFY_CONFIG);
   },

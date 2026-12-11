@@ -71,4 +71,18 @@ async function processWithLimit<T, R>(
   }
 }
 
-export { processWithLimit };
+async function withTimeout<T>(task: Promise<T>, timeoutMs: number): Promise<T> {
+  let timerId: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timerId = setTimeout(() => {
+      reject(new AppBackendError(AppErrorCode.CancelledOperation));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([task, timeoutPromise]);
+  } finally {
+    if (timerId !== undefined) clearTimeout(timerId);
+  }
+}
+
+export { processWithLimit, withTimeout };

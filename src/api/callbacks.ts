@@ -17,7 +17,6 @@ import {
   triggerSingleExport,
 } from "@/components/sidebar/sidebar-triggers";
 import { debouncedSaveNote, handleSelectNote } from "@/notes/note-actions";
-import { settingsStore, stateStore } from "@/state/state";
 import { CODE_THEME_MAP } from "@/utils/constants";
 import { rendererLogger } from "@/utils/helpers";
 import { showToast } from "@/utils/toast";
@@ -25,6 +24,7 @@ import { createGlobalSpinner } from "@/utils/ui";
 import type { Id } from "@shared/schemas/note-schema";
 import type { ExportRequest } from "@shared/schemas/request-schema";
 import type { ResolvedTheme } from "@shared/shared-types";
+import { settingsStore, stateStore } from "@shared/state";
 
 function initListeners() {
   window.noteAPI.onTriggerExport(async (ids: Id[], extension: ExportRequest["extension"]) => {
