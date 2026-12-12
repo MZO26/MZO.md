@@ -17,6 +17,7 @@ import { getTitleBarOverlay, initTheme } from "@electron/titlebar";
 import { AppBackendError, AppErrorCode } from "@shared/errors";
 import { ExternalUrlSchema, isMenuType } from "@shared/schemas/electron-schema";
 import { ImagePayloadsSchema } from "@shared/schemas/image-schema";
+import { BoolSchema } from "@shared/schemas/note-schema";
 import { StoreSchema } from "@shared/schemas/store-schema";
 import { app, BrowserWindow, clipboard, ipcMain, shell } from "electron";
 
@@ -55,12 +56,13 @@ function registerElectronIpc() {
 
   ipcMain.handle(
     IPC_CHANNELS.COPY_MCP_CONFIG,
-    withErrorHandling(async (e) => {
+    withErrorHandling(async (e, allowAll: unknown) => {
       validateSender(e);
       if (!checkRateLimit(IPC_CHANNELS.COPY_MCP_CONFIG, LIMITS.READ_LIGHT))
         throw new AppBackendError(AppErrorCode.RateLimitError);
+      const validatedData = validation(BoolSchema, allowAll);
       const dbPath = db.pathDb();
-      const json = buildMcpConfig(dbPath);
+      const json = buildMcpConfig(dbPath, validatedData);
       return await clipboard.writeText(json);
     }),
   );

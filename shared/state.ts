@@ -1,7 +1,6 @@
-import type { EDITOR_WIDTH } from "@/utils/constants";
 import { createLogger } from "@shared/log";
 import type { Id, NoteListItem } from "@shared/schemas/note-schema";
-import { DEFAULT_SETTINGS } from "@shared/shared-constants";
+import { DEFAULT_SETTINGS, type EDITOR_WIDTH } from "@shared/shared-constants";
 
 /** localStorage key under which the persisted app state is stored. */
 

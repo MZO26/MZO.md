@@ -33,6 +33,8 @@ const EMPTY_DOC = {
 
 const ALLOWED_IMPORT_EXTENSIONS = ["md", "html", "json", "txt"] as const;
 
+const EDITOR_WIDTH = ["comfortable", "normal", "wide"] as const;
+
 const TABLE_ACTIONS = {
   ADD_ROW_BEFORE: "table:add-row-before",
   ADD_ROW_AFTER: "table:add-row-after",
@@ -126,7 +128,8 @@ const SETTING_EVENTS = {
   TOGGLE_FOCUS_MODE: "setting:toggle-focus-mode",
   TOGGLE_PIN_WINDOW: "setting:toggle-pin-window",
   TOGGLE_TOOLBAR: "setting:toggle-toolbar",
-  COPY_MCP_CONFIG: "setting:copy-mcp-config",
+  COPY_MCP_CONFIG_ALLOW_ALL: "setting:copy-mcp-config-allow-all",
+  COPY_MCP_CONFIG_RESTRICTED: "setting:copy-mcp-config-restricted",
   SET_EDITOR_WIDTH_COMFORTABLE: "setting:set-editor-width-comfortable",
   SET_EDITOR_WIDTH_NORMAL: "setting:set-editor-width-normal",
   SET_EDITOR_WIDTH_WIDE: "setting:set-editor-width-wide",
@@ -162,6 +165,7 @@ export {
   APP_EVENTS,
   DEFAULT_SETTINGS,
   EDITOR_EVENTS,
+  EDITOR_WIDTH,
   EMPTY_DOC,
   IMAGE_SWEEP_TIMEOUT_MS,
   LOCALHOST_HOSTS,

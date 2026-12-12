@@ -77,7 +77,9 @@ function createServer() {
       description: "Get a specific note as markdown. Only returns notes tagged with 'mcp'",
       inputSchema: z
         .object({
-          id: IdSchema.optional().describe("Note ID (preferred, e.g. from search-notes)"),
+          id: IdSchema.optional().describe(
+            "Note ID (preferred, e.g. from list-notes or search-notes)",
+          ),
           title: z
             .string()
             .min(1)

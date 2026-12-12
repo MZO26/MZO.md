@@ -140,8 +140,8 @@ async function openAppPath(): Promise<Result<boolean>> {
   return invoke(() => window.electronAPI.openAppPath());
 }
 
-async function copyMcpConfig(): Promise<Result<void>> {
-  return invoke(() => window.electronAPI.copyMcpConfig());
+async function copyMcpConfig(allowAll: boolean): Promise<Result<void>> {
+  return invoke(() => window.electronAPI.copyMcpConfig(allowAll));
 }
 
 async function pinWindow(): Promise<Result<boolean>> {

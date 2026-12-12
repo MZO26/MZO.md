@@ -139,8 +139,6 @@ const EDITOR_WIDTH_LABELS = {
 
 const NOTE_SECTION = ["search", "recent", "backlink", "outgoing", "related", "create"] as const;
 
-const EDITOR_WIDTH = ["comfortable", "normal", "wide"] as const;
-
 export {
   ALLOWED_TYPES,
   BACKUP_LABELS,
@@ -149,7 +147,6 @@ export {
   CODE_THEME_MAP,
   DEBOUNCE_MS,
   DOMPURIFY_CONFIG,
-  EDITOR_WIDTH,
   EDITOR_WIDTH_LABELS,
   EXPORT_LABELS,
   IMAGE_MAX_WIDTH,

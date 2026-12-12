@@ -42,10 +42,19 @@ function ensureSchemaReady(db: DatabaseSync): boolean {
 
 const db = openDatabase();
 
-const MCP_TAG_FILTER = `EXISTS (
+const allowAll = process.env["MCP_ALLOW_ALL"] === "1";
+
+const NOT_PRIVATE = `NOT EXISTS (
+  SELECT 1 FROM note_tags nt
+  WHERE nt.note_id = n.id AND nt.tag_name = 'private' COLLATE NOCASE
+)`;
+
+const MCP_TAG_FILTER = allowAll
+  ? NOT_PRIVATE
+  : `EXISTS (
   SELECT 1 FROM note_tags nt
   WHERE nt.note_id = n.id AND nt.tag_name = 'mcp' COLLATE NOCASE
-)`;
+) AND ${NOT_PRIVATE}`;
 
 const listNotesStmt = db.prepare(`
   SELECT n.id, n.title, n.created_at

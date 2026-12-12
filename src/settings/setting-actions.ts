@@ -15,7 +15,6 @@ import { createWelcomeNote } from "@/notes/welcome-note";
 import {
   BACKUP_LABELS,
   CODE_THEME_MAP,
-  type EDITOR_WIDTH,
   EDITOR_WIDTH_LABELS,
   EXPORT_LABELS,
   THEME_MAP,
@@ -36,6 +35,7 @@ import type {
   NoteItemDisplay,
   Theme,
 } from "@shared/schemas/store-schema";
+import type { EDITOR_WIDTH } from "@shared/shared-constants";
 import type { ResolvedTheme, Result } from "@shared/shared-types";
 import { localStore, noteStore, settingsStore, stateStore } from "@shared/state";
 
@@ -246,14 +246,17 @@ async function openPath() {
   }
 }
 
-async function copyConfig() {
-  const config = await copyMcpConfig();
+async function copyConfig(allowAll: boolean) {
+  const config = await copyMcpConfig(allowAll);
   if (!config.success) {
     rendererLogger.appError("[Open-path]: Failed to open app path:", config.error);
     showToast("Failed to copy mcp config", { type: "error" });
     return;
   }
-  showToast("Copied mcp config", { type: "info" });
+  const msg = allowAll
+    ? "MCP config copied (All notes).\nTag notes with 'private' to hide them."
+    : "MCP config copied (Restricted).\nTag notes with 'mcp' to expose them.";
+  showToast(msg, { type: "info", duration: 5000 });
 }
 
 function setEditorWidth(width: (typeof EDITOR_WIDTH)[number]) {

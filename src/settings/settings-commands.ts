@@ -213,10 +213,15 @@ const settingsCommands: Record<SettingEventStrings, SettingCommands> = {
     isActive: () => false,
     label: "CREATE_WELCOME_NOTE",
   },
-  "setting:copy-mcp-config": {
-    run: async () => await copyConfig(),
+  "setting:copy-mcp-config-restricted": {
+    run: async () => await copyConfig(false),
     isActive: () => false,
-    label: "COPY_MCP_CONFIG",
+    label: "COPY_MCP_CONFIG_RESTRICTED",
+  },
+  "setting:copy-mcp-config-allow-all": {
+    run: async () => await copyConfig(true),
+    isActive: () => false,
+    label: "COPY_MCP_CONFIG_ALLOW_ALL",
   },
 };
 

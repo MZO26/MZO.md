@@ -8,7 +8,7 @@ function getMcpScriptPath(): string {
   return path.join(app.getAppPath(), "dist-electron", "main", "mcp.js");
 }
 
-function buildMcpConfig(dbPath: string): string {
+function buildMcpConfig(dbPath: string, allowAll: boolean): string {
   const config = {
     mcpServers: {
       "mzo-notes": {
@@ -18,6 +18,7 @@ function buildMcpConfig(dbPath: string): string {
           ELECTRON_RUN_AS_NODE: "1",
           NOTES_DB_PATH: dbPath,
           APP_VERSION: app.getVersion(),
+          ...(allowAll ? { MCP_ALLOW_ALL: "1" } : {}),
         },
       },
     },
