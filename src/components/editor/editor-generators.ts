@@ -17,7 +17,7 @@ const textSerializers: Record<string, TextSerializer> = {
   image: ({ node }) => ` ${node.attrs["alt"] ?? ""} `,
 };
 
-const textOptions = {
+const TEXT_OPTIONS = {
   blockSeparator: " ",
   textSerializers,
 };
@@ -26,7 +26,7 @@ function createTextExtractor(extensions: Extensions) {
   const schema = getSchema(extensions);
   return function extractText(doc: JSONContent) {
     const node = PMNode.fromJSON(schema, doc);
-    return getText(node, textOptions).replace(/\s+/g, " ").trim();
+    return getText(node, TEXT_OPTIONS).replace(/\s+/g, " ").trim();
   };
 }
 

@@ -106,7 +106,12 @@ function validateSender(event: IpcMainInvokeEvent) {
       if (filePath.startsWith(APP_ROOT_PATH + path.sep) || filePath === APP_ROOT_PATH) {
         return true;
       }
-    } catch {}
+    } catch (error) {
+      mainLogger.appError(
+        `[IPC Sender Validation]: Failed to resolve url ${senderUrl} to a path`,
+        error,
+      );
+    }
   }
   if (senderUrl.protocol === "appimg:" && senderUrl.host === "bundle") return true;
   mainLogger.appError(`[IPC Sender Validation]: Blocked senderFrame: ${senderUrl.href}`);
