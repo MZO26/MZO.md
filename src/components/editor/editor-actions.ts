@@ -15,7 +15,6 @@ function recreateEditorState(editor: Editor, doc: JSONContent) {
     pmDoc = tryParse(sanitizeContent(doc, schema), schema);
     rendererLogger.appError(
       `[recreateEditorState]: Invalid content, ${pmDoc ? "loaded sanitized" : "could not load"}.`,
-      doc,
     );
   }
   if (!pmDoc) {

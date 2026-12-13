@@ -195,9 +195,10 @@ const getSortedNotes = memoize((notes: readonly NoteListItem[]) => {
   return notes.toSorted((a, b) => a.title.length - b.title.length);
 });
 
-async function resolveGhostLink(editor: Editor, title: Note["title"]) {
+const resolveGhostLink = withLatestGuard(async (isStale, editor: Editor, title: Note["title"]) => {
   const truncated = truncateTitle(title);
   if (!truncated) return;
+  const activeId = stateStore.get("activeId");
   const normalizedOriginal = title.trim().toLowerCase();
   const normalizedTruncated = truncated.toLowerCase();
   const notes = noteStore.get("notes");
@@ -208,7 +209,7 @@ async function resolveGhostLink(editor: Editor, title: Note["title"]) {
       activeTitle: truncated,
       shouldNavigate: false,
     }));
-  if (!noteId) return;
+  if (isStale() || !noteId || stateStore.get("activeId") !== activeId) return;
   const resolvedTitle = existingNote?.title ?? truncated;
   editor.commands.command(({ tr, state, dispatch }) => {
     const wikilinkType = state.schema.nodes["wikilink"];
@@ -243,7 +244,7 @@ async function resolveGhostLink(editor: Editor, title: Note["title"]) {
     return modified;
   });
   return noteId;
-}
+});
 
 function resolveDocLinks(editor: Editor) {
   const notes = noteStore.get("notes");
