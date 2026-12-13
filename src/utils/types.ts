@@ -1,6 +1,6 @@
 import type { EditorEventStrings } from "@/api/event-emitter";
 import type { SettingEventStrings } from "@/settings/settings-commands";
-import type { EXPORT_LABELS, NOTE_SECTION } from "@/utils/constants";
+import type { EXPORT_LABELS, NOTE_SECTION, SYSTEM_TAGS } from "@/utils/constants";
 import type { APP_ICONS } from "@/utils/icons";
 import type { WorkerErrorCode } from "@shared/errors";
 import type { Id, NoteListItem, SearchResult } from "@shared/schemas/note-schema";
@@ -119,6 +119,10 @@ type ExportFormat = keyof typeof EXPORT_LABELS;
 
 type ShortcutToken = "mod" | "shift" | "alt" | "enter" | "backspace" | "tab";
 
+type SystemTag = `_${string}`;
+
+type KnownSystemTag = (typeof SYSTEM_TAGS)[keyof typeof SYSTEM_TAGS];
+
 export type {
   Action,
   ActionMap,
@@ -128,6 +132,7 @@ export type {
   FilterMode,
   ImageCompressionPayload,
   ImageItem,
+  KnownSystemTag,
   MappedMatches,
   NoteSection,
   QuickSwitchDisplayBadge,
@@ -137,6 +142,7 @@ export type {
   ShortcutToken,
   SidebarParams,
   SnippetGenParams,
+  SystemTag,
   ToolbarItem,
   WorkerRequest,
   WorkerResult,

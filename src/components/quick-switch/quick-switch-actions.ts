@@ -5,7 +5,7 @@ import type { QuickSwitchState } from "@/components/quick-switch/quick-switch-in
 import { filterByTitle, getMatchedImageItems } from "@/components/quick-switch/quick-switch-search";
 import { renderTitleList } from "@/components/quick-switch/quick-switch-ui";
 import { settingsCommands, type SettingEventStrings } from "@/settings/settings-commands";
-import { UNTAGGED, WITH_IMAGE } from "@/utils/constants";
+import { SYSTEM_TAGS } from "@/utils/constants";
 import { memoize, rendererLogger } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
 import type { NoteSection, QuickSwitchDisplayBadge, Sections } from "@/utils/types";
@@ -121,7 +121,7 @@ async function getTags(notes: readonly NoteListItem[]): Promise<QuickSwitchDispl
       rendererLogger.appError(error);
       return 0;
     });
-  entries.push([UNTAGGED, untaggedCount], [WITH_IMAGE, imgTagCount]);
+  entries.push([SYSTEM_TAGS.UNTAGGED, untaggedCount], [SYSTEM_TAGS.WITH_IMAGES, imgTagCount]);
   return entries.map(([tag, count]) => badge(tag, count, activeTag === tag));
 }
 

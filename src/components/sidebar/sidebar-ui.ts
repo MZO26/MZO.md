@@ -1,4 +1,4 @@
-import { DOMPURIFY_CONFIG, SIDEBAR_ALL_NOTES_LIMIT, UNTAGGED, WITH_IMAGE } from "@/utils/constants";
+import { DOMPURIFY_CONFIG, SIDEBAR_ALL_NOTES_LIMIT, SYSTEM_TAG_LABELS } from "@/utils/constants";
 import { formatDate, formatExactDate } from "@/utils/date";
 import { rendererLogger } from "@/utils/helpers";
 import { renderIcons } from "@/utils/icons";
@@ -15,7 +15,7 @@ import {
 import { isNoteID, type NoteListItem } from "@shared/schemas/note-schema";
 import type { AppSettings } from "@shared/schemas/store-schema";
 import { UNTITLED } from "@shared/shared-constants";
-import { localStore, settingsStore } from "@shared/state";
+import { hasKey, localStore, settingsStore } from "@shared/state";
 import DOMPurify from "dompurify";
 
 const getNoteItemClone = createTemplateCloner("noteItemTemplate", isDiv);
@@ -60,15 +60,8 @@ function updateSelectionUI(selectionParams: SelectionParams) {
   }
 }
 
-function getTagDisplayLabel(tag: string) {
-  switch (tag) {
-    case UNTAGGED:
-      return "Untagged";
-    case WITH_IMAGE:
-      return "Notes with Images";
-    default:
-      return `#${tag}`;
-  }
+function getTagDisplayLabel(tag: string): string {
+  return hasKey(SYSTEM_TAG_LABELS, tag) ? SYSTEM_TAG_LABELS[tag] : `#${tag}`;
 }
 
 function createActiveTagHeader(tag: string): HTMLDivElement {

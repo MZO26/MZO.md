@@ -115,6 +115,10 @@ function keysOf<T extends Record<string, unknown>>(obj: T): (keyof T)[] {
   return Object.keys(obj);
 }
 
+function hasKey<T extends object>(obj: T, key: PropertyKey): key is keyof T {
+  return Object.hasOwn(obj, key);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -403,4 +407,14 @@ function shallowEq<A>(a: A, b: A): boolean {
   return true;
 }
 
-export { keysOf, localStore, noteStore, settingsStore, shallowEq, stateStore, type AppState };
+export {
+  hasKey,
+  isRecord,
+  keysOf,
+  localStore,
+  noteStore,
+  settingsStore,
+  shallowEq,
+  stateStore,
+  type AppState,
+};

@@ -1,10 +1,9 @@
 import { getSuggestedTag } from "@/api/api";
-import { UNTAGGED } from "@/utils/constants";
 import { memoize, rendererLogger, withLatestGuard } from "@/utils/helpers";
+import type { SystemTag } from "@/utils/types";
 import { NoteTag } from "@shared/extensions/tag";
 import type { Id, NoteListItem, Tag } from "@shared/schemas/note-schema";
 import { noteStore, stateStore } from "@shared/state";
-import type { JSONContent } from "@tiptap/core";
 import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
@@ -183,36 +182,8 @@ const getSuggestion = withLatestGuard(async (isStale, activeId: Id | null) => {
   return tagResult.data;
 });
 
-function addActiveTagToDoc(doc: JSONContent, activeTag: string | null): JSONContent {
-  if (!activeTag || activeTag === UNTAGGED) return doc;
-  const normalizedTag = activeTag.trim().toLowerCase();
-  if (!normalizedTag) return doc;
-  const tagNode = {
-    type: "noteTag",
-    attrs: { id: normalizedTag },
-  };
-  const spaceNode = { type: "text", text: " " };
-  const content = [...(doc.content ?? [])];
-  const tagPIdx = content.findIndex(
-    (node) =>
-      node.type === "paragraph" &&
-      Array.isArray(node.content) &&
-      node.content.some((child) => child.type === "noteTag"),
-  );
-  if (tagPIdx !== -1) {
-    content[tagPIdx] = {
-      ...content[tagPIdx],
-      content: [...(content[tagPIdx]?.content || []), tagNode, spaceNode],
-    };
-  } else {
-    const tagParagraph = { type: "paragraph", content: [tagNode, spaceNode] };
-    if (content[0]?.type === "heading") {
-      content.splice(1, 0, tagParagraph);
-    } else {
-      content.unshift(tagParagraph);
-    }
-  }
-  return { ...doc, content };
+function isSystemTag(tag: string | null): tag is SystemTag {
+  return tag !== null && tag.startsWith("_");
 }
 
-export { addActiveTagToDoc, NoteTagHandler };
+export { isSystemTag, NoteTagHandler };

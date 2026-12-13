@@ -1,4 +1,4 @@
-import { Extension, type JSONContent } from "@tiptap/core";
+import { Extension } from "@tiptap/core";
 import Heading from "@tiptap/extension-heading";
 import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
 
@@ -79,20 +79,4 @@ const TitleEnforcer = Extension.create({
   },
 });
 
-function addHeadingToDoc(doc: JSONContent, titleText: string): JSONContent {
-  if (!titleText) return doc;
-  const content = [...(doc.content || [])];
-  const headingNode = {
-    type: "heading",
-    attrs: { level: 1 },
-    content: [{ type: "text", text: titleText }],
-  };
-  if (content[0]?.type === "heading") {
-    content[0] = headingNode;
-  } else {
-    content.unshift(headingNode);
-  }
-  return { ...doc, content };
-}
-
-export { addHeadingToDoc, assignHeadingIds, CustomHeading, TitleEnforcer };
+export { assignHeadingIds, CustomHeading, TitleEnforcer };

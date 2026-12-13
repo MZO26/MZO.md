@@ -4,10 +4,11 @@ import type { QuickSwitchState } from "@/components/quick-switch/quick-switch-in
 import { scrollItemIntoView } from "@/components/quick-switch/quick-switch-navigation";
 import { applyView, restoreSidebarScope } from "@/components/sidebar/sidebar-views";
 import { findImagePosByHash } from "@/extensions/overrides/image/image";
+import { isSystemTag } from "@/extensions/tag/tag-handler";
 import { handleCreateNote, handleSelectNote } from "@/notes/note-actions";
 import { EXPORT_KEYS } from "@/settings/setting-actions";
 import { settingsCommands } from "@/settings/settings-commands";
-import { NOTE_SECTION, VIRTUAL_TAG_BY_TITLE } from "@/utils/constants";
+import { NOTE_SECTION, SYSTEM_TAG_BY_LABEL } from "@/utils/constants";
 import { useCore, useDialog } from "@/utils/registry";
 import { IS_MAC, KEY_LABELS } from "@/utils/shortcuts";
 import type { QuickSwitchDisplayBadge, Sections, ShortcutToken } from "@/utils/types";
@@ -160,13 +161,13 @@ async function selectActive(
     }
     case "tag": {
       const activeTag = settingsStore.get("active_tag");
-      const virtualTag = Object.hasOwn(VIRTUAL_TAG_BY_TITLE, selected.title)
-        ? VIRTUAL_TAG_BY_TITLE[selected.title]
+      const systemTag = Object.hasOwn(SYSTEM_TAG_BY_LABEL, selected.title)
+        ? SYSTEM_TAG_BY_LABEL[selected.title]
         : undefined;
-      const isVirtual = virtualTag !== undefined;
-      const clickedTag = virtualTag ?? selected.title;
-      const isNew = selected.count === 0 && !isVirtual;
-      if ((isNew || event?.shiftKey) && !isVirtual) {
+      const clickedTag = systemTag ?? selected.title.replace(/^#/, "");
+      const isSystem = isSystemTag(clickedTag);
+      const isNew = selected.count === 0 && !isSystem;
+      if ((isNew || event?.shiftKey) && !isSystem) {
         const { editor } = useCore("editor");
         if (!editor.isEditable || editor.isActive("codeBlock")) return;
         const normalized = selected.title.replace(/[#\s]+/g, "").toLowerCase();

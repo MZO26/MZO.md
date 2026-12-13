@@ -1,9 +1,10 @@
+import { isSystemTag } from "@/extensions/tag/tag-handler";
 import { clearAllMemoizedCaches, rendererLogger } from "@/utils/helpers";
 import { assignHeadingIds } from "@shared/extensions/headings";
 import type { Id } from "@shared/schemas/note-schema";
 import { EditorRequestState, getMarkdownManager } from "@shared/schemas/request-schema";
 import { ALLOWED_PROTOCOLS } from "@shared/shared-constants";
-import { localStore } from "@shared/state";
+import { isRecord, localStore } from "@shared/state";
 import { getHTMLFromFragment, type Editor, type JSONContent } from "@tiptap/core";
 import { Mark, type Node as PMNode, type Schema } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
@@ -33,6 +34,37 @@ function recreateEditorState(editor: Editor, doc: JSONContent) {
 }
 
 const getDomParser = (): DOMParser => (EditorRequestState.domParser ??= new DOMParser());
+
+interface InitialDocOptions {
+  title?: string | undefined;
+  activeTag?: string | null | undefined;
+}
+
+function createInitialDoc({ title, activeTag }: InitialDocOptions = {}): JSONContent {
+  const trimmedTitle = title?.trim();
+  const heading: JSONContent = trimmedTitle
+    ? {
+        type: "heading",
+        attrs: { level: 1 },
+        content: [{ type: "text", text: trimmedTitle }],
+      }
+    : { type: "heading", attrs: { level: 1 } };
+  const content: JSONContent[] = [heading];
+  if (activeTag && !isSystemTag(activeTag)) {
+    const normalizedTag = activeTag.trim().toLowerCase();
+    if (normalizedTag) {
+      content.push({
+        type: "paragraph",
+        content: [
+          { type: "noteTag", attrs: { id: normalizedTag } },
+          { type: "text", text: " " },
+        ],
+      });
+    }
+  }
+  content.push({ type: "paragraph" });
+  return { type: "doc", content };
+}
 
 function getHTMLContentBetween(editor: Editor, from: number, to: number) {
   const { doc } = editor.state;
@@ -103,36 +135,12 @@ function sanitizeDoc(raw: unknown, schema: Schema): JSONContent | undefined {
   return sanitizeContent(doc, schema) ?? undefined;
 }
 
-function isNode(val: unknown): val is JSONContent {
-  return (
-    typeof val === "object" &&
-    val !== null &&
-    !Array.isArray(val) &&
-    "type" in val &&
-    typeof val.type === "string" &&
-    val.type.length > 0
-  );
-}
-
-function isNodeArray(val: unknown): val is JSONContent[] {
-  return Array.isArray(val) && val.every(isNode);
-}
-
 function ensureEditorDoc(input: unknown): JSONContent | undefined {
-  if (isNodeArray(input)) {
-    return { type: "doc", content: input };
+  if (!isRecord(input)) return undefined;
+  if ("type" in input && input["type"] === "doc") {
+    return { ...input, type: "doc" };
   }
-  if (isNode(input)) {
-    if (input.type === "doc") {
-      return {
-        ...input,
-        type: "doc",
-        content: isNodeArray(input.content) ? input.content : [],
-      };
-    }
-    return { type: "doc", content: [input] };
-  }
-  return undefined;
+  return { type: "doc", content: [{ ...input }] };
 }
 
 function tryParse(doc: JSONContent | null, schema: Schema): PMNode | null {
@@ -227,6 +235,7 @@ const blockPatterns = [
 ];
 
 export {
+  createInitialDoc,
   ensureEditorDoc,
   getDomParser,
   getEditorPos,

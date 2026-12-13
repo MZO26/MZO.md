@@ -1,7 +1,7 @@
 import { getNotesWithImages } from "@/api/api";
 import { handleSidebarChange } from "@/components/sidebar/sidebar-ui";
 import { handleUpdateSettings } from "@/settings/setting-actions";
-import { UNTAGGED, WITH_IMAGE } from "@/utils/constants";
+import { SYSTEM_TAGS } from "@/utils/constants";
 import { compareNotes, rendererLogger } from "@/utils/helpers";
 import { useUI } from "@/utils/registry";
 import type { SidebarParams } from "@/utils/types";
@@ -12,7 +12,7 @@ let sidebarUpdatePending = false;
 
 function matchesActiveTag(note: NoteListItem, activeTag: string | null): boolean {
   if (activeTag === null) return true;
-  if (activeTag === UNTAGGED) return note.tags.length === 0;
+  if (activeTag === SYSTEM_TAGS.UNTAGGED) return note.tags.length === 0;
   return note.tags.includes(activeTag);
 }
 
@@ -32,7 +32,8 @@ async function computeIdsForTagView(
   notes: readonly NoteListItem[],
   tag: string | null,
 ): Promise<Id[]> {
-  const imageIds = tag === WITH_IMAGE ? new Set<Id>(await getMatchingImageIds()) : null;
+  const imageIds =
+    tag === SYSTEM_TAGS.WITH_IMAGES ? new Set<Id>(await getMatchingImageIds()) : null;
   const ids: Id[] = [];
   for (const note of notes) {
     const matches = imageIds !== null ? imageIds.has(note.id) : matchesActiveTag(note, tag);

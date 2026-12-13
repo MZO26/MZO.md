@@ -1,3 +1,4 @@
+import type { KnownSystemTag, SystemTag } from "@/utils/types";
 import type { Config } from "dompurify";
 
 const NAV_KEYS = new Set(["ArrowDown", "ArrowUp", "Enter", "Backspace"]);
@@ -30,14 +31,19 @@ const MAX_DROP_LENGTH = 100;
 
 const NODE_BASELINE = 5000;
 
-const UNTAGGED = "_untagged";
+const SYSTEM_TAGS = {
+  UNTAGGED: "_untagged",
+  WITH_IMAGES: "_notes_with_images",
+} as const satisfies Record<string, SystemTag>;
 
-const WITH_IMAGE = "_notes_with_images";
-
-const VIRTUAL_TAG_BY_TITLE: Record<string, string> = {
-  Untagged: UNTAGGED,
-  "Notes with images": WITH_IMAGE,
+const SYSTEM_TAG_LABELS: Record<KnownSystemTag, string> = {
+  [SYSTEM_TAGS.UNTAGGED]: "Untagged",
+  [SYSTEM_TAGS.WITH_IMAGES]: "With Images",
 };
+
+const SYSTEM_TAG_BY_LABEL: Record<string, KnownSystemTag> = Object.fromEntries(
+  Object.values(SYSTEM_TAGS).map((tag): [string, KnownSystemTag] => [SYSTEM_TAG_LABELS[tag], tag]),
+);
 
 const SIDEBAR_ALL_NOTES_LIMIT = 50;
 
@@ -169,9 +175,9 @@ export {
   NODE_BASELINE,
   NOTE_SECTION,
   SIDEBAR_ALL_NOTES_LIMIT,
+  SYSTEM_TAG_BY_LABEL,
+  SYSTEM_TAG_LABELS,
+  SYSTEM_TAGS,
   THEME_MAP,
-  UNTAGGED,
-  VIRTUAL_TAG_BY_TITLE,
-  WITH_IMAGE,
   YIELD_MS,
 };
