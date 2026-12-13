@@ -99,7 +99,6 @@ function initListeners() {
       if (ids.length === 0) {
         if (!state.selectionMode && state.selectedIds.size === 0) return state;
         return {
-          ...state,
           selectionMode: false,
           selectedIds: new Set<Id>(),
         };

@@ -190,6 +190,7 @@ export {
   QuerySchema,
   RelatedNotesSchema,
   SearchResultSchema,
+  TagSchema,
   TagsSchema,
   TitleAndIdSchema,
   TitleSchema,

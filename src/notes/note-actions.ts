@@ -196,14 +196,11 @@ async function handleDeleteManyNotes(ids: Id[]) {
     hoverId: null,
     ...(isActiveDeleted && { activeId: null }),
   });
-  localStore.setState((state) => {
-    return {
-      ...state,
-      cursorPos: omitKeys(state.cursorPos, deletedIds),
-      scrollTop: omitKeys(state.scrollTop, deletedIds),
-      ...(isActiveDeleted && { lastOpenNote: null }),
-    };
-  });
+  localStore.setState((state) => ({
+    cursorPos: omitKeys(state.cursorPos, deletedIds),
+    scrollTop: omitKeys(state.scrollTop, deletedIds),
+    ...(isActiveDeleted && { lastOpenNote: null }),
+  }));
   if (!isActiveDeleted && activeId) {
     const noteIndex = noteStore.get("noteIndex");
     const links = noteIndex.get(activeId)?.links;
@@ -240,14 +237,11 @@ async function handleDeleteNote(id: Id) {
     hoverId: null,
     ...(isActiveDeletedId && { activeId: null }),
   });
-  localStore.setState((state) => {
-    return {
-      ...state,
-      cursorPos: omitKeys(state.cursorPos, id),
-      scrollTop: omitKeys(state.scrollTop, id),
-      ...(isActiveDeletedId && { lastOpenNote: null }),
-    };
-  });
+  localStore.setState((state) => ({
+    cursorPos: omitKeys(state.cursorPos, id),
+    scrollTop: omitKeys(state.scrollTop, id),
+    ...(isActiveDeletedId && { lastOpenNote: null }),
+  }));
   if (!isActiveDeletedId && activeId) {
     const noteIndex = noteStore.get("noteIndex");
     const links = noteIndex.get(activeId)?.links;
@@ -307,7 +301,7 @@ async function handleSaveNote(id: Id, options: { flush?: boolean } = {}) {
       await applyView(null, updatedNotes);
     } else if (hadTag !== hasTag) {
       rendererLogger.devLog("[handleSaveNote]: Refreshing sidebar scope for active tag");
-      restoreSidebarScope(updatedNotes);
+      await restoreSidebarScope(updatedNotes);
     }
   }
   if (isActiveNote) {

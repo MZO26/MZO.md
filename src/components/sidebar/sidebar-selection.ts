@@ -211,6 +211,7 @@ async function pinSelection(selectedIds: Id[]) {
     return;
   }
   const selectedIdSet = new Set(selectedIds);
+  if (selectedIdSet.size === 0) return;
   noteStore.setState((state) => {
     const noteIndex = new Map(state.noteIndex);
     const notes = state.notes.map((note) => {
@@ -219,11 +220,7 @@ async function pinSelection(selectedIds: Id[]) {
       noteIndex.set(updatedNote.id, updatedNote);
       return updatedNote;
     });
-    return {
-      ...state,
-      notes: notes,
-      noteIndex: noteIndex,
-    };
+    return { notes, noteIndex };
   });
   updateSelectionUI({
     selectedIds: selectedIdSet,

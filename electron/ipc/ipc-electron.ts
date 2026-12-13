@@ -77,14 +77,16 @@ function registerElectronIpc() {
       const decision = processUrl(validatedData);
       switch (decision) {
         case "allow":
-          return await shell.openPath(validatedData);
+          const error = await shell.openPath(validatedData);
+          return error === "";
         case "external":
-          return await shell.openExternal(validatedData);
+          await shell.openExternal(validatedData);
+          return true;
         case "block":
-          return "block";
+          return false;
         default:
           decision satisfies never;
-          return "block";
+          return false;
       }
     }),
   );
@@ -97,8 +99,7 @@ function registerElectronIpc() {
         throw new AppBackendError(AppErrorCode.RateLimitError);
       const userDataPath = app.getPath("userData");
       const error = await shell.openPath(userDataPath);
-      if (error === "") return true;
-      else return false;
+      return error === "";
     }),
   );
 

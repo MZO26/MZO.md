@@ -175,7 +175,6 @@ const settingsCommands: Record<SettingEventStrings, SettingCommands> = {
   "setting:toggle-toolbar": {
     run: () => {
       localStore.setState((state) => ({
-        ...state,
         toolbarCollapsed: !state.toolbarCollapsed,
       }));
     },
@@ -185,7 +184,6 @@ const settingsCommands: Record<SettingEventStrings, SettingCommands> = {
   "setting:toggle-sidebar": {
     run: () => {
       localStore.setState((state) => ({
-        ...state,
         sidebarCollapsed: !state.sidebarCollapsed,
       }));
     },

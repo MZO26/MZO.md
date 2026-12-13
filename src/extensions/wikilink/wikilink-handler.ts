@@ -1,12 +1,13 @@
+import { getRelatedNotes } from "@/api/api";
 import { truncateTitle } from "@/components/editor/editor-generators";
 import { handleCreateNote } from "@/notes/note-actions";
-import { memoize, rendererLogger } from "@/utils/helpers";
+import { memoize, rendererLogger, withLatestGuard } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
 import { WikiLink } from "@shared/extensions/wikilinks";
 import { isNoteID, type Id, type Note, type NoteListItem } from "@shared/schemas/note-schema";
 import { noteStore, stateStore } from "@shared/state";
 import type { Editor } from "@tiptap/core";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 export interface AutocompleteState {
@@ -73,50 +74,66 @@ const WikilinkHandler = WikiLink.extend({
         state: {
           init: () => null,
           apply: (tr, pluginState, _oldEditorState, newEditorState): AutocompleteState | null => {
+            const meta = tr.getMeta(autocompleteKey) as { id: Id; title: string } | undefined;
+            if (meta) {
+              const ctx = getWikilinkContext(newEditorState);
+              if (!ctx || ctx.rawQuery) return pluginState;
+              return {
+                from: ctx.pos - 2,
+                to: ctx.pos,
+                autocompleteText: meta.title + "]]",
+                noteId: meta.id,
+                title: meta.title,
+              };
+            }
             if (!tr.docChanged && !tr.selectionSet) return pluginState;
-            const { selection } = newEditorState;
-            const { $from, empty } = newEditorState.selection;
-            if (
-              !empty ||
-              $from.parent.type.spec.code ||
-              !$from.parent.type.isTextblock ||
-              !$from.parent.type.inlineContent
-            ) {
-              return null;
-            }
-            for (let d = $from.depth; d > 0; d--) {
-              if ($from.node(d).type.spec.isolating) return null;
-            }
-            const $head = selection.$head;
-            const lookbackStart = Math.max(0, $head.parentOffset - 60);
-            const textBefore = $head.parent.textContent.slice(lookbackStart, $head.parentOffset);
-            const openBracketIdx = textBefore.lastIndexOf("[[");
-            if (openBracketIdx === -1) return null;
-            const rawQuery = textBefore.slice(openBracketIdx + 2);
-            if (rawQuery.includes("]")) return null;
-            const normalizedQuery = rawQuery.trim().toLowerCase();
+            const ctx = getWikilinkContext(newEditorState);
+            if (!ctx || !ctx.rawQuery) return null;
+            const normalizedQuery = ctx.rawQuery.trim().toLowerCase();
             if (!normalizedQuery) return null;
-            const notes = noteStore.get("notes");
             const currentId = stateStore.get("activeId");
-            const preFiltered = getSortedNotes(notes);
             let bestMatch: NoteListItem | null = null;
-            for (const note of preFiltered) {
+            for (const note of getSortedNotes(noteStore.get("notes"))) {
               if (note.id === currentId) continue;
-              const normalizedTitle = note.title.toLowerCase();
-              if (normalizedTitle.startsWith(normalizedQuery)) {
+              if (note.title.toLowerCase().startsWith(normalizedQuery)) {
                 bestMatch = note;
                 break;
               }
             }
             if (!bestMatch) return null;
             return {
-              from: $head.pos - rawQuery.length - 2,
-              to: $head.pos,
-              autocompleteText: bestMatch.title.slice(rawQuery.length) + "]]",
+              from: ctx.pos - ctx.rawQuery.length - 2,
+              to: ctx.pos,
+              autocompleteText: bestMatch.title.slice(ctx.rawQuery.length) + "]]",
               noteId: bestMatch.id,
               title: bestMatch.title,
             };
           },
+        },
+        view: () => {
+          const local = { lastPos: -1 };
+          return {
+            update: (view, prevState) => {
+              if (view.state.doc.eq(prevState.doc) && view.state.selection.eq(prevState.selection))
+                return;
+              const ctx = getWikilinkContext(view.state);
+              if (!ctx || ctx.rawQuery) {
+                local.lastPos = -1;
+                return;
+              }
+              if (local.lastPos === ctx.pos) return;
+              local.lastPos = ctx.pos;
+              const activeId = stateStore.get("activeId") as Id | null;
+              getNoteSuggestion(activeId)
+                .then((note) => {
+                  if (!note) return;
+                  view.dispatch(
+                    view.state.tr.setMeta(autocompleteKey, { id: note.id, title: note.title }),
+                  );
+                })
+                .catch(rendererLogger.appError);
+            },
+          };
         },
         props: {
           decorations(state) {
@@ -141,6 +158,37 @@ const WikilinkHandler = WikiLink.extend({
       }),
     ];
   },
+});
+
+function getWikilinkContext(state: EditorState): { pos: number; rawQuery: string } | null {
+  const { selection } = state;
+  const { $from, empty } = selection;
+  if (
+    !empty ||
+    $from.parent.type.spec.code ||
+    !$from.parent.type.isTextblock ||
+    !$from.parent.type.inlineContent
+  )
+    return null;
+  for (let d = $from.depth; d > 0; d--) {
+    if ($from.node(d).type.spec.isolating) return null;
+  }
+  const $head = selection.$head;
+  const lookbackStart = Math.max(0, $head.parentOffset - 60);
+  const textBefore = $head.parent.textContent.slice(lookbackStart, $head.parentOffset);
+  const openBracketIdx = textBefore.lastIndexOf("[[");
+  if (openBracketIdx === -1) return null;
+  const rawQuery = textBefore.slice(openBracketIdx + 2);
+  if (rawQuery.includes("]")) return null;
+  return { pos: $head.pos, rawQuery };
+}
+
+const getNoteSuggestion = withLatestGuard(async (isStale, activeId: Id | null) => {
+  if (!activeId) return;
+  const result = await getRelatedNotes(activeId);
+  if (isStale()) return;
+  if (!result.success) return;
+  return result.data[0];
 });
 
 const getSortedNotes = memoize((notes: readonly NoteListItem[]) => {

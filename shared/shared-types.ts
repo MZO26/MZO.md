@@ -42,7 +42,7 @@ interface ElectronAPI {
   onRequestFlush: (callback: () => void) => () => void;
   confirmFlush: () => void;
   zoom: (action: ZoomAction) => Promise<Result<number>>;
-  openExternal: (url: Url) => Promise<Result<string | void>>;
+  openExternal: (url: Url) => Promise<Result<boolean>>;
   openAppPath: () => Promise<Result<boolean>>;
   copyMcpConfig: (allowAll: boolean) => Promise<Result<void>>;
 }
@@ -82,7 +82,9 @@ interface NoteAPI {
   onTriggerCopyNoteUri: (callback: (ids: Id[]) => void) => () => void;
   onTriggerExtractToNote: (callback: () => Promise<void>) => () => void;
   getRelatedNotes: (id: Id) => Promise<Result<RelatedNotes[]>>;
+  getSuggestedTag: (id: Id) => Promise<Result<string>>;
   getUsedImages: (id: Id) => Promise<Result<string[]>>;
+  getNotesWithImages: () => Promise<Result<Id[]>>;
   pin: (id: Id) => Promise<Result<boolean>>;
   pinMany: (ids: Id[]) => Promise<Result<boolean>>;
   databaseBackup: () => Promise<Result<number>>;

@@ -98,8 +98,16 @@ async function getRelatedNotes(id: Id): Promise<Result<RelatedNotes[]>> {
   return invoke(() => window.noteAPI.getRelatedNotes(id));
 }
 
+async function getSuggestedTag(id: Id): Promise<Result<string>> {
+  return invoke(() => window.noteAPI.getSuggestedTag(id));
+}
+
 async function getUsedImages(id: Id): Promise<Result<string[]>> {
   return invoke(() => window.noteAPI.getUsedImages(id));
+}
+
+async function getNotesWithImages(): Promise<Result<Id[]>> {
+  return invoke(() => window.noteAPI.getNotesWithImages());
 }
 
 async function databaseBackup(): Promise<Result<number>> {
@@ -132,7 +140,7 @@ async function handleZoom(action: ZoomAction): Promise<Result<number>> {
   return invoke(() => window.electronAPI.zoom(action));
 }
 
-async function openExternal(url: Url): Promise<Result<string | void>> {
+async function openExternal(url: Url): Promise<Result<boolean>> {
   return invoke(() => window.electronAPI.openExternal(url));
 }
 
@@ -163,8 +171,10 @@ export {
   getAllSettings,
   getManyById,
   getNoteById,
+  getNotesWithImages,
   getPendingOpen,
   getRelatedNotes,
+  getSuggestedTag,
   getUsedImages,
   handleZoom,
   imageWriteMany,

@@ -1,4 +1,4 @@
-import { DOMPURIFY_CONFIG, SIDEBAR_ALL_NOTES_LIMIT, UNTAGGED } from "@/utils/constants";
+import { DOMPURIFY_CONFIG, SIDEBAR_ALL_NOTES_LIMIT, UNTAGGED, WITH_IMAGE } from "@/utils/constants";
 import { formatDate, formatExactDate } from "@/utils/date";
 import { rendererLogger } from "@/utils/helpers";
 import { renderIcons } from "@/utils/icons";
@@ -60,9 +60,15 @@ function updateSelectionUI(selectionParams: SelectionParams) {
   }
 }
 
-function getTagDisplayLabel(tag: string): string {
-  if (tag === UNTAGGED) return "Untagged";
-  return `#${tag}`;
+function getTagDisplayLabel(tag: string) {
+  switch (tag) {
+    case UNTAGGED:
+      return "Untagged";
+    case WITH_IMAGE:
+      return "Notes with Images";
+    default:
+      return `#${tag}`;
+  }
 }
 
 function createActiveTagHeader(tag: string): HTMLDivElement {

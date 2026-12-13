@@ -17,13 +17,11 @@ function initToolbar(editorContainer: HTMLDivElement) {
     [APP_EVENTS.TOGGLE_TOOLBAR]: () => {
       updateActiveStates.cancel();
       localStore.setState((state) => ({
-        ...state,
         toolbarCollapsed: !state.toolbarCollapsed,
       }));
     },
     [APP_EVENTS.TOGGLE_FOCUS_MODE]: () => {
       stateStore.setState((state) => ({
-        ...state,
         focus: !state.focus,
       }));
     },

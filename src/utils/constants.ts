@@ -30,7 +30,14 @@ const MAX_DROP_LENGTH = 100;
 
 const NODE_BASELINE = 5000;
 
-const UNTAGGED = "_untagged_";
+const UNTAGGED = "_untagged";
+
+const WITH_IMAGE = "_notes_with_images";
+
+const VIRTUAL_TAG_BY_TITLE: Record<string, string> = {
+  Untagged: UNTAGGED,
+  "Notes with images": WITH_IMAGE,
+};
 
 const SIDEBAR_ALL_NOTES_LIMIT = 50;
 
@@ -164,5 +171,7 @@ export {
   SIDEBAR_ALL_NOTES_LIMIT,
   THEME_MAP,
   UNTAGGED,
+  VIRTUAL_TAG_BY_TITLE,
+  WITH_IMAGE,
   YIELD_MS,
 };

@@ -57,7 +57,7 @@ async function initApp() {
   renderIcons();
   const seededId = await maybeSeedWelcomeNote(settings);
   await openInitialNote(noteStore.get("notes"), seededId);
-  restoreSidebarScope();
+  await restoreSidebarScope();
 }
 await withPerformanceLog(initApp)();
 

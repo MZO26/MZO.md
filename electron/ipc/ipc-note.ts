@@ -210,6 +210,17 @@ function registerNoteIpc() {
   );
 
   ipcMain.handle(
+    IPC_CHANNELS.NOTE_GET_SUGGESTED_TAG,
+    withErrorHandling((e, id: unknown) => {
+      validateSender(e);
+      if (!checkRateLimit(IPC_CHANNELS.NOTE_GET_SUGGESTED_TAG, LIMITS.READ_NORMAL))
+        throw new AppBackendError(AppErrorCode.RateLimitError);
+      const validId = validation(IdSchema, id);
+      return db.getSuggestedTag(validId);
+    }),
+  );
+
+  ipcMain.handle(
     IPC_CHANNELS.NOTE_GET_USED_IMAGES,
     withErrorHandling((e, id: unknown) => {
       validateSender(e);
@@ -217,6 +228,16 @@ function registerNoteIpc() {
         throw new AppBackendError(AppErrorCode.RateLimitError);
       const validId = validation(IdSchema, id);
       return db.getUsedImages(validId);
+    }),
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.NOTE_GET_NOTES_WITH_IMAGES,
+    withErrorHandling((e) => {
+      validateSender(e);
+      if (!checkRateLimit(IPC_CHANNELS.NOTE_GET_NOTES_WITH_IMAGES, LIMITS.READ_NORMAL))
+        throw new AppBackendError(AppErrorCode.RateLimitError);
+      return db.getNotesWithImages();
     }),
   );
 

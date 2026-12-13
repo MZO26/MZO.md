@@ -7,7 +7,7 @@ import { findImagePosByHash } from "@/extensions/overrides/image/image";
 import { handleCreateNote, handleSelectNote } from "@/notes/note-actions";
 import { EXPORT_KEYS } from "@/settings/setting-actions";
 import { settingsCommands } from "@/settings/settings-commands";
-import { NOTE_SECTION, UNTAGGED } from "@/utils/constants";
+import { NOTE_SECTION, VIRTUAL_TAG_BY_TITLE } from "@/utils/constants";
 import { useCore, useDialog } from "@/utils/registry";
 import { IS_MAC, KEY_LABELS } from "@/utils/shortcuts";
 import type { QuickSwitchDisplayBadge, Sections, ShortcutToken } from "@/utils/types";
@@ -160,9 +160,13 @@ async function selectActive(
     }
     case "tag": {
       const activeTag = settingsStore.get("active_tag");
-      const clickedTag = selected.title === "Untagged" ? UNTAGGED : selected.title;
-      const isNew = selected.count === 0 && clickedTag !== UNTAGGED;
-      if ((isNew || event?.shiftKey) && clickedTag !== UNTAGGED) {
+      const virtualTag = Object.hasOwn(VIRTUAL_TAG_BY_TITLE, selected.title)
+        ? VIRTUAL_TAG_BY_TITLE[selected.title]
+        : undefined;
+      const isVirtual = virtualTag !== undefined;
+      const clickedTag = virtualTag ?? selected.title;
+      const isNew = selected.count === 0 && !isVirtual;
+      if ((isNew || event?.shiftKey) && !isVirtual) {
         const { editor } = useCore("editor");
         if (!editor.isEditable || editor.isActive("codeBlock")) return;
         const normalized = selected.title.replace(/[#\s]+/g, "").toLowerCase();
@@ -201,7 +205,7 @@ async function selectActive(
         shouldNavigate: true,
       });
       editor.commands.focus();
-      restoreSidebarScope();
+      await restoreSidebarScope();
       return;
     }
     case "search":
@@ -219,13 +223,13 @@ async function selectActive(
           shouldNavigate: true,
         });
         editor.commands.focus();
-        restoreSidebarScope();
+        await restoreSidebarScope();
         return;
       }
       if (stateStore.get("activeId") === selected.id) return;
       const loading = createGlobalSpinner();
       await loading.wrap(() => handleSelectNote(selected.id));
-      restoreSidebarScope();
+      await restoreSidebarScope();
       return;
     }
     case "fulltext": {
@@ -238,7 +242,7 @@ async function selectActive(
           query: normalized,
         }),
       );
-      restoreSidebarScope();
+      await restoreSidebarScope();
       return;
     }
     default:

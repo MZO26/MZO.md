@@ -32,7 +32,6 @@ function initNotesSidebar(sidebar: HTMLDivElement) {
   const unsubAppEvents = appEvents.onMany({
     [APP_EVENTS.TOGGLE_SIDEBAR]: () => {
       localStore.setState((state) => ({
-        ...state,
         sidebarCollapsed: !state.sidebarCollapsed,
       }));
     },

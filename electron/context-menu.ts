@@ -46,9 +46,9 @@ function setUpEditorMenu(win: BrowserWindow) {
     const hasSelection = params.selectionText.trim().length > 0;
     const isImage = params.mediaType === "image";
     const hasLink = !!params.linkURL;
-    mainLogger.devLog(params.isEditable);
+    mainLogger.devLog(`Content is editable: ${String(params.isEditable)}`);
     if (!params.isEditable && !isImage && !hasLink) {
-      mainLogger.devLog("Early return");
+      mainLogger.devLog("Content is not editable or has no image or link -> Early return");
       return;
     }
     if (params.isEditable) {

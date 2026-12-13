@@ -229,7 +229,7 @@ function setupEditorListeners(editorWrapper: HTMLDivElement, editor: Editor) {
         if (!noteId) return;
         await handleSelectNote(noteId);
         await waitForFlush(noteId);
-        restoreSidebarScope();
+        await restoreSidebarScope();
         return;
       }
       const noteExists = noteStore.get("noteIndex").has(id);
@@ -239,7 +239,7 @@ function setupEditorListeners(editorWrapper: HTMLDivElement, editor: Editor) {
       }
       const loading = createGlobalSpinner();
       await loading.wrap(() => handleSelectNote(id));
-      restoreSidebarScope();
+      await restoreSidebarScope();
     },
   });
   const handleContextMenu = (event: MouseEvent) => {

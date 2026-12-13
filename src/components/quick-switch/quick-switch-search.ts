@@ -1,9 +1,8 @@
 import { getUsedImages, search } from "@/api/api";
 import {
   computeDisplayNotes,
-  getAllUsableEditorCommands,
-  getSettingsCommands,
-  getTags,
+  getAllCommands,
+  getAllTags,
   setDisplay,
   toDisplayBadges,
 } from "@/components/quick-switch/quick-switch-actions";
@@ -86,18 +85,7 @@ const filterTitles = withLatestGuard(
     if (nextQuery === qsState.lastQuery) return;
     qsState.lastQuery = nextQuery;
     if (nextQuery.startsWith("#")) {
-      const tagQuery = nextQuery.slice(1).trim().toLowerCase();
-      const notes = noteStore.get("notes");
-      const matchedTags = filterByTitle(tagQuery, getTags(notes));
-      const exactMatch = matchedTags.some((t) => t.title.toLowerCase() === tagQuery);
-      if (tagQuery.length > 0 && !exactMatch) {
-        matchedTags.push({
-          title: tagQuery,
-          section: "tag",
-          count: 0,
-          isActive: false,
-        });
-      }
+      const matchedTags = await getAllTags(nextQuery);
       setDisplay(matchedTags, qsState);
       return;
     }
@@ -128,11 +116,8 @@ const filterTitles = withLatestGuard(
     }
     if (nextQuery.startsWith("/") || nextQuery.startsWith(">")) {
       const id = stateStore.get("activeId") as Id | null;
-      const cmdQuery = nextQuery.slice(1).trim();
-      const matchedCommands = filterByTitle(cmdQuery, getAllUsableEditorCommands());
-      const matchedSettings = filterByTitle(cmdQuery, getSettingsCommands());
-      const matchedImages = await getMatchedImageItems(id, cmdQuery, qsState);
-      setDisplay([...matchedCommands, ...matchedSettings, ...matchedImages], qsState);
+      const matchedCommands = await getAllCommands(id, nextQuery, qsState);
+      setDisplay(matchedCommands, qsState);
       return;
     }
     const createItem = { title: nextQuery, section: "create" as const };
@@ -291,4 +276,4 @@ async function getMatchedImageItems(
   return filterByTitle(cmdQuery, qsState.cachedHashes);
 }
 
-export { filterTitles, findExactMatch };
+export { filterByTitle, filterTitles, findExactMatch, getMatchedImageItems };

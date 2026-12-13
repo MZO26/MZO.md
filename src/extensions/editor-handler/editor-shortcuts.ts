@@ -1,6 +1,7 @@
 import { openExternal } from "@/api/api";
 import { isSafeExternalUrl } from "@/components/editor/editor-actions";
 import { promptImageUpload } from "@/extensions/overrides/image/image";
+import { rendererLogger } from "@/utils/helpers";
 import { Extension } from "@tiptap/core";
 import { CellSelection } from "@tiptap/pm/tables";
 
@@ -78,7 +79,8 @@ export const MasterShortcuts = Extension.create({
           if (!safe) return false;
           void openExternal(trimmed);
           return true;
-        } catch {
+        } catch (error) {
+          rendererLogger.appError("[MasterShortcuts]: Failed to open url", error);
           return false;
         }
       },

@@ -113,7 +113,9 @@ const noteAPI = {
     subscribe(IPC_CHANNELS.TRIGGER_EXTRACT_SELECTION, callback);
   },
   getRelatedNotes: (id: Id) => ipcRenderer.invoke(IPC_CHANNELS.NOTE_GET_RELATED_NOTES, id),
+  getSuggestedTag: (id: Id) => ipcRenderer.invoke(IPC_CHANNELS.NOTE_GET_SUGGESTED_TAG, id),
   getUsedImages: (id: Id) => ipcRenderer.invoke(IPC_CHANNELS.NOTE_GET_USED_IMAGES, id),
+  getNotesWithImages: () => ipcRenderer.invoke(IPC_CHANNELS.NOTE_GET_NOTES_WITH_IMAGES),
   getById: (id: Id) => ipcRenderer.invoke(IPC_CHANNELS.NOTE_GET_BY_ID, id),
   getManyById: (ids: Id[]) => ipcRenderer.invoke(IPC_CHANNELS.NOTE_GET_MANY_BY_ID, ids),
   pin: (id: Id) => ipcRenderer.invoke(IPC_CHANNELS.NOTE_PIN, id),

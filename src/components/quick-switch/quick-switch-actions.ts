@@ -1,10 +1,11 @@
-import { getRelatedNotes } from "@/api/api";
+import { getNotesWithImages, getRelatedNotes } from "@/api/api";
 import type { EditorEventStrings } from "@/api/event-emitter";
 import { editorCommands } from "@/components/editor/editor-commands";
 import type { QuickSwitchState } from "@/components/quick-switch/quick-switch-init";
+import { filterByTitle, getMatchedImageItems } from "@/components/quick-switch/quick-switch-search";
 import { renderTitleList } from "@/components/quick-switch/quick-switch-ui";
 import { settingsCommands, type SettingEventStrings } from "@/settings/settings-commands";
-import { UNTAGGED } from "@/utils/constants";
+import { UNTAGGED, WITH_IMAGE } from "@/utils/constants";
 import { memoize, rendererLogger } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
 import type { NoteSection, QuickSwitchDisplayBadge, Sections } from "@/utils/types";
@@ -94,7 +95,7 @@ function getSettingsCommands() {
   return commands;
 }
 
-function getTags(notes: readonly NoteListItem[]): QuickSwitchDisplayBadge[] {
+async function getTags(notes: readonly NoteListItem[]): Promise<QuickSwitchDisplayBadge[]> {
   const tagCount = new Map<string, number>();
   let untaggedCount = 0;
   for (const note of notes) {
@@ -114,7 +115,13 @@ function getTags(notes: readonly NoteListItem[]): QuickSwitchDisplayBadge[] {
     isActive,
   });
   const entries = [...tagCount.entries()].sort(([, a], [, b]) => b - a);
-  entries.push([UNTAGGED, untaggedCount]);
+  const imgTagCount = await getNotesWithImages()
+    .then((v) => (v.success && Array.isArray(v.data) ? v.data.length : 0))
+    .catch((error: unknown) => {
+      rendererLogger.appError(error);
+      return 0;
+    });
+  entries.push([UNTAGGED, untaggedCount], [WITH_IMAGE, imgTagCount]);
   return entries.map(([tag, count]) => badge(tag, count, activeTag === tag));
 }
 
@@ -163,6 +170,30 @@ async function computeDisplayNotes() {
   ];
 }
 
+async function getAllCommands(id: Id | null, nextQuery: string = ">", qsState: QuickSwitchState) {
+  const cmdQuery = nextQuery.slice(1).trim();
+  const matchedCommands = filterByTitle(cmdQuery, getAllUsableEditorCommands());
+  const matchedSettings = filterByTitle(cmdQuery, getSettingsCommands());
+  const matchedImages = await getMatchedImageItems(id, cmdQuery, qsState);
+  return [...matchedCommands, ...matchedSettings, ...matchedImages];
+}
+
+async function getAllTags(nextQuery: string) {
+  const tagQuery = nextQuery.slice(1).trim().toLowerCase();
+  const notes = noteStore.get("notes");
+  const matchedTags = filterByTitle(tagQuery, await getTags(notes));
+  const exactMatch = matchedTags.some((t) => t.title.toLowerCase() === tagQuery);
+  if (tagQuery.length > 0 && !exactMatch) {
+    matchedTags.push({
+      title: tagQuery,
+      section: "tag",
+      count: 0,
+      isActive: false,
+    });
+  }
+  return matchedTags;
+}
+
 function sameLinkInputs(
   [a1, n1]: [NoteListItem, readonly NoteListItem[]],
   [a2, n2]: [NoteListItem, readonly NoteListItem[]],
@@ -207,11 +238,4 @@ function setDisplay(notes: readonly QuickSwitchDisplayBadge[], qsState: QuickSwi
   renderTitleList(qsState);
 }
 
-export {
-  computeDisplayNotes,
-  getAllUsableEditorCommands,
-  getSettingsCommands,
-  getTags,
-  setDisplay,
-  toDisplayBadges,
-};
+export { computeDisplayNotes, getAllCommands, getAllTags, setDisplay, toDisplayBadges };

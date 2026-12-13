@@ -31,7 +31,9 @@ const IPC_CHANNELS = {
   NOTE_PIN: "note:note-pin",
   NOTE_PIN_MANY: "note:note-pin-many",
   NOTE_GET_RELATED_NOTES: "note:get-related-notes",
+  NOTE_GET_SUGGESTED_TAG: "note:get-suggested-tag",
   NOTE_GET_USED_IMAGES: "note:get-used-images",
+  NOTE_GET_NOTES_WITH_IMAGES: "note:get-notes-with-images",
   DB_BACKUP: "note:db-backup",
   DB_BACKUP_RESTORE: "note:db-backup-restore",
   // callbacks

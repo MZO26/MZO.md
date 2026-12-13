@@ -15,6 +15,7 @@ import {
   NoteListItemFromDB,
   NoteSchema,
   RelatedNotesSchema,
+  TagSchema,
   TagsSchema,
   TitleAndIdSchema,
   type BoolDb,
@@ -67,6 +68,8 @@ class AppDB {
   private updateStoreStmt!: StatementSync;
   private getAllSettingsStmt!: StatementSync;
   private getRelatedNotesStmt!: StatementSync;
+  private getTagSuggestionStmt!: StatementSync;
+  private getNotesWithImagesStmt!: StatementSync;
   private checkForNotesStmt!: StatementSync;
   constructor() {
     this.dbPath = path.join(app.getPath("userData"), "app.db");
@@ -188,49 +191,66 @@ class AppDB {
       LIMIT 1  
     `);
     this.getRelatedNotesStmt = db.prepare(`
-      SELECT n.id, n.title, 
-      COUNT(l.related) * 5 + 
-      COUNT(t.tag_score) as matches
+      SELECT n.id, n.title,
+      COALESCE(l.link_score, 0) * 5 + COALESCE(t.tag_score, 0) AS matches
       FROM notes n
       LEFT JOIN (
-        SELECT l2.source_id as related
-        FROM note_links l1
-        JOIN note_links l2 
-        ON l1.target_id = l2.target_id
-        WHERE l1.source_id = $id AND l2.source_id != $id
-        UNION ALL
-        SELECT l2.target_id as related
-        FROM note_links l1
-        JOIN note_links l2 
-        ON l1.source_id = l2.source_id
-        WHERE l1.target_id = $id AND l2.target_id != $id
+        SELECT related, COUNT(*) AS link_score
+        FROM (
+          SELECT l2.source_id AS related
+          FROM note_links l1
+          JOIN note_links l2 ON l1.target_id = l2.target_id
+          WHERE l1.source_id = $id AND l2.source_id != $id
+          UNION ALL
+          SELECT l2.target_id AS related
+          FROM note_links l1
+          JOIN note_links l2 ON l1.source_id = l2.source_id
+          WHERE l1.target_id = $id AND l2.target_id != $id
+        ) paths
+        GROUP BY related
       ) l ON l.related = n.id
       LEFT JOIN (
-        SELECT t.note_id AS id, COUNT(*) AS tag_score
-        FROM note_tags t
-        WHERE t.tag_name IN (
-          SELECT tag_name 
-          FROM note_tags 
-          WHERE note_id = $id
-        )
-        AND t.note_id != $id
-        GROUP BY t.note_id
+        SELECT nt.note_id AS id, COUNT(*) AS tag_score
+        FROM note_tags nt
+        WHERE nt.tag_name IN (SELECT tag_name FROM note_tags WHERE note_id = $id)
+          AND nt.tag_name NOT IN ('mcp', 'private')
+          AND nt.note_id != $id
+        GROUP BY nt.note_id
       ) t ON t.id = n.id
       WHERE n.id != $id
-      AND (l.related IS NOT NULL OR t.id IS NOT NULL)
-      AND n.id NOT IN (
-        SELECT source_id 
-        FROM note_links 
-        WHERE target_id = $id
-      )
-      AND n.id NOT IN (
-        SELECT target_id 
-        FROM note_links 
-        WHERE source_id = $id
-      )
-      GROUP BY n.id, n.title
+        AND (l.related IS NOT NULL OR t.id IS NOT NULL)
+        AND n.id NOT IN (SELECT source_id FROM note_links WHERE target_id = $id)
+        AND n.id NOT IN (SELECT target_id FROM note_links WHERE source_id = $id)
       ORDER BY matches DESC, n.title ASC
       LIMIT 5;
+      `);
+    this.getTagSuggestionStmt = db.prepare(`
+      SELECT related_nt.tag_name
+      FROM (
+        SELECT nt.note_id, nt.tag_name
+        FROM note_tags nt
+        WHERE nt.note_id = $id
+      ) current_nt
+      JOIN note_tags same_nt
+        ON same_nt.tag_name = current_nt.tag_name
+      AND same_nt.note_id != current_nt.note_id
+      JOIN note_tags related_nt
+        ON related_nt.note_id = same_nt.note_id
+      WHERE related_nt.tag_name NOT IN ('mcp', 'private') 
+      AND NOT EXISTS (
+        SELECT 1
+        FROM note_tags own
+        WHERE own.note_id = current_nt.note_id
+          AND own.tag_name = related_nt.tag_name
+      )
+      GROUP BY related_nt.tag_name
+      ORDER BY COUNT(DISTINCT related_nt.note_id) DESC, related_nt.tag_name
+      LIMIT 1;
+      `);
+    this.getNotesWithImagesStmt = db.prepare(`
+      SELECT n.id
+      FROM notes n
+      WHERE EXISTS (SELECT 1 FROM note_images i WHERE i.note_id = n.id)
       `);
     this.checkForNotesStmt = db.prepare(`
       SELECT id, title 
@@ -582,6 +602,20 @@ class AppDB {
       $id: id,
     }) as RelatedNotes[];
     return rows.map((r) => validation(RelatedNotesSchema, r));
+  }
+
+  public getSuggestedTag(id: Id) {
+    const row = this.getTagSuggestionStmt.get({ $id: id }) as Pick<TagRow, "tag_name"> | undefined;
+    if (!row) return undefined;
+    return validation(TagSchema, row.tag_name);
+  }
+
+  public getNotesWithImages() {
+    const rows = this.getNotesWithImagesStmt.all() as { id: unknown }[];
+    return validation(
+      IdsSchema,
+      rows.map((r) => r.id),
+    );
   }
 
   public getUsedImages(id: Id) {

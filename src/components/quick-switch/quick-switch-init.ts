@@ -1,5 +1,9 @@
 import { appEvents } from "@/api/event-emitter";
-import { computeDisplayNotes, setDisplay } from "@/components/quick-switch/quick-switch-actions";
+import {
+  computeDisplayNotes,
+  getAllCommands,
+  setDisplay,
+} from "@/components/quick-switch/quick-switch-actions";
 import { handleListKeydown } from "@/components/quick-switch/quick-switch-navigation";
 import { filterTitles } from "@/components/quick-switch/quick-switch-search";
 import { selectActive, setShortcuts } from "@/components/quick-switch/quick-switch-ui";
@@ -50,7 +54,7 @@ function initQuickSwitcher(editor: Editor) {
 
   setShortcuts(switchDialog);
 
-  async function toggleSwitcher() {
+  async function toggleSwitcher(initialQuery: string = "") {
     const { activeId, isDirty } = stateStore.getState();
     if (activeId && isDirty) await waitForFlush(activeId);
     if (switchDialog.open) {
@@ -58,8 +62,10 @@ function initQuickSwitcher(editor: Editor) {
       return;
     }
     resetQuickSwitchState();
-    switchListSearchInput.value = "";
-    const defaults = await computeDisplayNotes();
+    switchListSearchInput.value = initialQuery;
+    const defaults = initialQuery.startsWith(">")
+      ? await getAllCommands(activeId, initialQuery, qsState)
+      : await computeDisplayNotes();
     setDisplay(defaults, qsState);
     if (editor.isFocused) editor.commands.blur();
     await closeOtherDialogs(switchDialog);
@@ -82,12 +88,13 @@ function initQuickSwitcher(editor: Editor) {
 
   const documentKeydownHandler = (event: KeyboardEvent) => {
     const isEscape = switchDialog.open && event.key === "Escape";
-    const isCtrlP = (event.ctrlKey || event.metaKey) && (event.key === "p" || event.key === "P");
-    if (isEscape || isCtrlP) {
-      event.preventDefault();
-      if (event.repeat) return;
-      void toggleSwitcher().catch(rendererLogger.appError);
-    }
+    const isCtrlP =
+      (event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "p" || event.key === "P");
+    if (!isEscape && !isCtrlP) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    const initialQuery = isCtrlP && event.shiftKey ? ">" : "";
+    void toggleSwitcher(initialQuery).catch(rendererLogger.appError);
   };
 
   const listClickHandler = (event: MouseEvent) => {
