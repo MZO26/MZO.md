@@ -815,6 +815,8 @@ svg.empty-state-icon {
   padding: 10px;
   border-radius: 5px;
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 40px;
 }
 
 .quick-switch-item img {
@@ -839,6 +841,7 @@ svg.empty-state-icon {
   flex-wrap: wrap;
   align-content: center;
   row-gap: 4px;
+  contain-intrinsic-block-size: auto 76px;
 }
 
 .active-search-highlight {

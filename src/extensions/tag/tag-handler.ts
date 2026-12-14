@@ -1,6 +1,5 @@
 import { getSuggestedTag } from "@/api/api";
 import { memoize, rendererLogger, withLatestGuard } from "@/utils/helpers";
-import type { SystemTag } from "@/utils/types";
 import { NoteTag } from "@shared/extensions/tag";
 import type { Id, NoteListItem, Tag } from "@shared/schemas/note-schema";
 import { noteStore, stateStore } from "@shared/state";
@@ -58,7 +57,9 @@ const NoteTagHandler = NoteTag.extend({
           if (node.type.name !== this.name || !node.attrs["id"]) return false;
           event.preventDefault();
           event.stopPropagation();
-          void this.options.onClick?.(node.attrs["id"]);
+          void Promise.try(() => this.options.onClick?.(node.attrs["id"])).catch(
+            rendererLogger.appError,
+          );
           return true;
         },
       },
@@ -93,14 +94,14 @@ const NoteTagHandler = NoteTag.extend({
         },
       },
       view: () => {
-        const local = { lastPos: -1 };
+        const local: { lastPos: number | null } = { lastPos: null };
         return {
           update: (view, prevState) => {
             if (view.state.doc.eq(prevState.doc) && view.state.selection.eq(prevState.selection))
               return;
             const ctx = getTagContext(view.state);
             if (!ctx || ctx.rawQuery) {
-              local.lastPos = -1;
+              local.lastPos = null;
               return;
             }
             if (local.lastPos === ctx.pos) return;
@@ -182,8 +183,4 @@ const getSuggestion = withLatestGuard(async (isStale, activeId: Id | null) => {
   return tagResult.data;
 });
 
-function isSystemTag(tag: string | null): tag is SystemTag {
-  return tag !== null && tag.startsWith("_");
-}
-
-export { isSystemTag, NoteTagHandler };
+export { NoteTagHandler };

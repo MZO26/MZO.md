@@ -1,51 +1,39 @@
+import { checkBeforeInsert, isSystemTag } from "@/components/editor/editor-actions";
 import { editorCommands } from "@/components/editor/editor-commands";
 import { truncateTitle } from "@/components/editor/editor-generators";
 import type { QuickSwitchState } from "@/components/quick-switch/quick-switch-init";
 import { scrollItemIntoView } from "@/components/quick-switch/quick-switch-navigation";
 import { applyView, restoreSidebarScope } from "@/components/sidebar/sidebar-views";
 import { findImagePosByHash } from "@/extensions/overrides/image/image";
-import { isSystemTag } from "@/extensions/tag/tag-handler";
 import { handleCreateNote, handleSelectNote } from "@/notes/note-actions";
 import { EXPORT_KEYS } from "@/settings/setting-actions";
 import { settingsCommands } from "@/settings/settings-commands";
 import { NOTE_SECTION, SYSTEM_TAG_BY_LABEL } from "@/utils/constants";
 import { useCore, useDialog } from "@/utils/registry";
 import { IS_MAC, KEY_LABELS } from "@/utils/shortcuts";
+import { showToast } from "@/utils/toast";
 import type { QuickSwitchDisplayBadge, Sections, ShortcutToken } from "@/utils/types";
 import { createGlobalSpinner, createInfoSpan, createTooltipContent } from "@/utils/ui";
 import type { Id } from "@shared/schemas/note-schema";
 import { settingsStore, stateStore } from "@shared/state";
 
+const QS_SECTION_LABEL_FORMATTER: Record<Sections, (n: number) => string> = {
+  recent: (n) => `Recent (${n})`,
+  backlink: (n) => `Backlinks (${n})`,
+  outgoing: (n) => `Links (${n})`,
+  related: (n) => `Related (${n})`,
+  search: (n) => `Matching (${n})`,
+  command: (n) => `Commands (${n})`,
+  images: (n) => `Images (${n})`,
+  setting: (n) => `Settings (${n})`,
+  tag: (n) => `Tags (${n})`,
+  create: () => `Create new note`,
+  wikilink: () => `Link note`,
+  fulltext: (n) => `Full-text matches (${n})`,
+};
+
 function getSectionLabel(section: Sections, count: Record<Sections, number>) {
-  switch (section) {
-    case "recent":
-      return `Recent (${count.recent})`;
-    case "backlink":
-      return `Backlinks (${count.backlink})`;
-    case "outgoing":
-      return `Links (${count.outgoing})`;
-    case "related":
-      return `Related (${count.related})`;
-    case "search":
-      return `Matching (${count.search})`;
-    case "command":
-      return `Commands (${count.command})`;
-    case "images":
-      return `Images (${count.images})`;
-    case "setting":
-      return `Settings (${count.setting})`;
-    case "tag":
-      return `Tags (${count.tag})`;
-    case "create":
-      return `Create new note`;
-    case "wikilink":
-      return `Link note`;
-    case "fulltext":
-      return `Full-text matches (${count.fulltext})`;
-    default:
-      section satisfies never;
-      return "";
-  }
+  return QS_SECTION_LABEL_FORMATTER[section](count[section]);
 }
 
 function getSectionCount(qsState: Readonly<QuickSwitchState>) {
@@ -169,9 +157,16 @@ async function selectActive(
       const isNew = selected.count === 0 && !isSystem;
       if ((isNew || event?.shiftKey) && !isSystem) {
         const { editor } = useCore("editor");
-        if (!editor.isEditable || editor.isActive("codeBlock")) return;
+        if (!checkBeforeInsert(editor)) {
+          showToast("Tags aren't allowed inside code", { type: "info" });
+          return;
+        }
         const normalized = selected.title.replace(/[#\s]+/g, "").toLowerCase();
         if (!normalized) return;
+        if (normalized.startsWith("_")) {
+          showToast('Tags starting with "_" are reserved', { type: "info" });
+          return;
+        }
         const pos = editor.state.selection.to;
         editor.chain().focus().insertNoteTag({ from: pos, to: pos, id: normalized }).run();
         return;
@@ -181,7 +176,10 @@ async function selectActive(
     }
     case "wikilink": {
       const { editor } = useCore("editor");
-      if (!editor.isEditable || editor.isActive("codeBlock")) return;
+      if (!checkBeforeInsert(editor)) {
+        showToast("Links aren't allowed inside code", { type: "info" });
+        return;
+      }
       const normalizedTitle = selected.title.replace(/[\[\]]/g, "").trim();
       if (!normalizedTitle) return;
       const pos = editor.state.selection.to;

@@ -63,7 +63,9 @@ const WikilinkHandler = WikiLink.extend({
             event.stopPropagation();
             const id = node.attrs["id"] || null;
             const title = node.attrs["title"] || "";
-            void this.options.onClick?.(id, title);
+            void Promise.try(() => this.options.onClick?.(id, title)).catch(
+              rendererLogger.appError,
+            );
             return true;
           },
         },
@@ -89,7 +91,7 @@ const WikilinkHandler = WikiLink.extend({
             if (!tr.docChanged && !tr.selectionSet) return pluginState;
             const ctx = getWikilinkContext(newEditorState);
             if (!ctx || !ctx.rawQuery) return null;
-            const normalizedQuery = ctx.rawQuery.trim().toLowerCase();
+            const normalizedQuery = ctx.rawQuery.trimStart().toLowerCase();
             if (!normalizedQuery) return null;
             const currentId = stateStore.get("activeId");
             let bestMatch: NoteListItem | null = null;
@@ -111,14 +113,14 @@ const WikilinkHandler = WikiLink.extend({
           },
         },
         view: () => {
-          const local = { lastPos: -1 };
+          const local: { lastPos: number | null } = { lastPos: null };
           return {
             update: (view, prevState) => {
               if (view.state.doc.eq(prevState.doc) && view.state.selection.eq(prevState.selection))
                 return;
               const ctx = getWikilinkContext(view.state);
               if (!ctx || ctx.rawQuery) {
-                local.lastPos = -1;
+                local.lastPos = null;
                 return;
               }
               if (local.lastPos === ctx.pos) return;

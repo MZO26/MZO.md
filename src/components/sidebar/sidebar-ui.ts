@@ -1,3 +1,4 @@
+import { isSystemTag } from "@/components/editor/editor-actions";
 import { DOMPURIFY_CONFIG, SIDEBAR_ALL_NOTES_LIMIT, SYSTEM_TAG_LABELS } from "@/utils/constants";
 import { formatDate, formatExactDate } from "@/utils/date";
 import { rendererLogger } from "@/utils/helpers";
@@ -15,7 +16,7 @@ import {
 import { isNoteID, type NoteListItem } from "@shared/schemas/note-schema";
 import type { AppSettings } from "@shared/schemas/store-schema";
 import { UNTITLED } from "@shared/shared-constants";
-import { hasKey, localStore, settingsStore } from "@shared/state";
+import { localStore, settingsStore } from "@shared/state";
 import DOMPurify from "dompurify";
 
 const getNoteItemClone = createTemplateCloner("noteItemTemplate", isDiv);
@@ -61,7 +62,7 @@ function updateSelectionUI(selectionParams: SelectionParams) {
 }
 
 function getTagDisplayLabel(tag: string): string {
-  return hasKey(SYSTEM_TAG_LABELS, tag) ? SYSTEM_TAG_LABELS[tag] : `#${tag}`;
+  return isSystemTag(tag) ? SYSTEM_TAG_LABELS[tag] : `#${tag}`;
 }
 
 function createActiveTagHeader(tag: string): HTMLDivElement {

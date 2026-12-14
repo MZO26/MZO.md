@@ -1,3 +1,5 @@
+import { isSystemTag } from "@/components/editor/editor-actions";
+import { SYSTEM_TAG_LABELS } from "@/utils/constants";
 import { useTemplates, type TemplateRegistry } from "@/utils/registry";
 import type { AppIcons } from "@/utils/types";
 
@@ -39,11 +41,13 @@ function createInfoSpan(textContent: string, className?: string): HTMLSpanElemen
 }
 
 function createTooltipContent(baseText: string): string {
-  return baseText
-    .replace(/[\s_]+/g, " ")
-    .trim()
+  const trimmed = baseText.trim();
+  if (isSystemTag(trimmed)) return SYSTEM_TAG_LABELS[trimmed];
+  return trimmed
+    .replace(/(?<=\p{L}|\p{N})_+(?=\p{L}|\p{N})/gu, " ")
+    .replace(/\s+/g, " ")
     .toLowerCase()
-    .replace(/(?<=^|\s)\p{L}/gu, (match) => match.toUpperCase());
+    .replace(/(?<![\p{L}\p{N}])\p{L}/gu, (match) => match.toUpperCase());
 }
 
 function createGlobalSpinner(showDelay: number = 200) {

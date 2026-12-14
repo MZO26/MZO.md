@@ -1,10 +1,12 @@
-import { isSystemTag } from "@/extensions/tag/tag-handler";
+import { SYSTEM_TAG_LABELS } from "@/utils/constants";
 import { clearAllMemoizedCaches, rendererLogger } from "@/utils/helpers";
+import type { KnownSystemTag } from "@/utils/types";
 import { assignHeadingIds } from "@shared/extensions/headings";
 import type { Id } from "@shared/schemas/note-schema";
 import { EditorRequestState, getMarkdownManager } from "@shared/schemas/request-schema";
 import { ALLOWED_PROTOCOLS } from "@shared/shared-constants";
-import { isRecord, localStore } from "@shared/state";
+import { isRecord } from "@shared/shared-helpers";
+import { localStore } from "@shared/state";
 import { getHTMLFromFragment, type Editor, type JSONContent } from "@tiptap/core";
 import { Mark, type Node as PMNode, type Schema } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
@@ -38,6 +40,10 @@ const getDomParser = (): DOMParser => (EditorRequestState.domParser ??= new DOMP
 interface InitialDocOptions {
   title?: string | undefined;
   activeTag?: string | null | undefined;
+}
+
+function isSystemTag(tag: string | null): tag is KnownSystemTag {
+  return tag !== null && Object.hasOwn(SYSTEM_TAG_LABELS, tag);
 }
 
 function createInitialDoc({ title, activeTag }: InitialDocOptions = {}): JSONContent {
@@ -155,27 +161,42 @@ function tryParse(doc: JSONContent | null, schema: Schema): PMNode | null {
   }
 }
 
-function sanitizeContent(node: JSONContent, schema: Schema): JSONContent | null {
-  if (node.type === "text" && !node.text) return null;
-  if (node.type && !Object.hasOwn(schema.nodes, node.type)) return null;
-  const result: JSONContent = { ...node };
-  if (node.marks) {
-    let markSet: readonly Mark[] = Mark.none;
-    for (const m of node.marks) {
-      if (!Object.hasOwn(schema.marks, m.type)) continue;
-      try {
-        markSet = schema.markFromJSON(m).addToSet(markSet);
-      } catch {}
+function sanitizeMarks(marks: JSONContent["marks"], schema: Schema) {
+  if (!Array.isArray(marks) || !marks.length) return undefined;
+  const markSet = marks.reduce<readonly Mark[]>((set, m) => {
+    if (!m.type || !Object.hasOwn(schema.marks, m.type)) return set;
+    try {
+      return schema.markFromJSON(m).addToSet(set);
+    } catch {
+      return set;
     }
-    result.marks = markSet.map((m) => m.toJSON());
-  }
-  if (node.content) {
-    result.content = node.content.flatMap((child) => {
+  }, Mark.none);
+  return markSet.length ? markSet.map((m) => m.toJSON()) : undefined;
+}
+
+function sanitizeContent(node: JSONContent, schema: Schema) {
+  if (!node?.type || !Object.hasOwn(schema.nodes, node.type)) return null;
+  if (node.type === "text" && (typeof node.text !== "string" || !node.text)) return null;
+  const { marks, content, ...rest } = node;
+  const result: JSONContent = { ...rest };
+  const cleanMarks = sanitizeMarks(marks, schema);
+  if (cleanMarks) result.marks = cleanMarks;
+  if (Array.isArray(content)) {
+    result.content = content.flatMap((child) => {
       const res = sanitizeContent(child, schema);
       return res ? [res] : [];
     });
   }
   return result;
+}
+
+function checkBeforeInsert(editor: Editor): boolean {
+  if (!editor.isEditable) return false;
+  const { selection, storedMarks } = editor.state;
+  const { $from } = selection;
+  if (!$from.parent.inlineContent || $from.parent.type.spec.code) return false;
+  const activeMarks = storedMarks ?? $from.marks();
+  return !activeMarks.some((m) => m.type.spec.code);
 }
 
 function looksLikeMarkdown(text: string) {
@@ -235,6 +256,7 @@ const blockPatterns = [
 ];
 
 export {
+  checkBeforeInsert,
   createInitialDoc,
   ensureEditorDoc,
   getDomParser,
@@ -242,6 +264,7 @@ export {
   getHTMLContentBetween,
   getMarkdownContentBetween,
   isSafeExternalUrl,
+  isSystemTag,
   looksLikeMarkdown,
   recreateEditorState,
   sanitizeDoc,

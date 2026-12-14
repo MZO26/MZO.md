@@ -50,12 +50,12 @@ import { localStore, noteStore, stateStore } from "@shared/state";
 import type { JSONContent } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 
-async function handleCreateNote(
-  options: {
-    activeTitle?: NoteListItem["title"];
-    shouldNavigate?: boolean;
-  } = {},
-) {
+type CreateNoteOptions = {
+  activeTitle?: NoteListItem["title"];
+  shouldNavigate?: boolean;
+};
+
+async function handleCreateNote(options: CreateNoteOptions = {}) {
   const { activeTitle, shouldNavigate } = options;
   const { activeTag, activeId } = stateStore.getState();
   if (shouldNavigate && activeId) {

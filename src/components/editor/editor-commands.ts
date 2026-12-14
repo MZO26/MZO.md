@@ -10,8 +10,8 @@ import { CALLOUT_LABELS } from "@/utils/constants";
 import type { Action } from "@/utils/types";
 import { type CalloutType } from "@shared/extensions/callouts";
 import { EDITOR_EVENTS } from "@shared/shared-constants";
+import { keysOf } from "@shared/shared-helpers";
 import type { AppEvent, EditorCommands } from "@shared/shared-types";
-import { keysOf } from "@shared/state";
 import { type Editor } from "@tiptap/core";
 
 const editorCommands: Record<EditorEventStrings, EditorCommands> = {
