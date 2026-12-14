@@ -1,5 +1,4 @@
 import { imageWriteMany } from "@/api/api";
-import { getDomParser } from "@/components/editor/editor-actions";
 import { ALLOWED_TYPES, MAX_SIZE } from "@/utils/constants";
 import { rendererLogger } from "@/utils/helpers";
 import { compressImageInWorker } from "@/utils/workers/worker-init";
@@ -10,14 +9,6 @@ type AllowedMime = keyof typeof MIME_TO_EXT;
 
 function isAllowedMime(type: string): type is AllowedMime {
   return Object.hasOwn(MIME_TO_EXT, type);
-}
-
-function stripRemoteImages(html: string): string {
-  const doc = getDomParser().parseFromString(html, "text/html");
-  for (const img of doc.querySelectorAll("img")) {
-    if (/^https?:\/\//i.test(img.getAttribute("src") ?? "")) img.remove();
-  }
-  return doc.body.innerHTML;
 }
 
 function findImagePosByHash(editor: Editor, rawHash: string): number | null {
@@ -117,4 +108,4 @@ function promptImageUpload(editor: Editor) {
   input.click();
 }
 
-export { findImagePosByHash, processAndInsertImages, promptImageUpload, stripRemoteImages };
+export { findImagePosByHash, processAndInsertImages, promptImageUpload };

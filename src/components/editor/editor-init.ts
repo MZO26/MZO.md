@@ -11,12 +11,7 @@ import { TocSelectedHeading } from "@/extensions/decorations/selected-heading";
 import { DropHandler } from "@/extensions/editor-handler/drop-handler";
 import { MasterShortcuts } from "@/extensions/editor-handler/editor-shortcuts";
 import { openLightbox } from "@/extensions/editor-handler/lightbox";
-import {
-  GoogleDocsCleanup,
-  PasteHandler,
-  SecurityCleanup,
-  WordCleanup,
-} from "@/extensions/editor-handler/paste-handler";
+import { PasteHandler, sanitizePastedHTML } from "@/extensions/editor-handler/paste-handler";
 import {
   KbSelectionCommands,
   SelectionWrapper,
@@ -24,7 +19,6 @@ import {
 import { InputRules } from "@/extensions/input-rules";
 import { CodeblockHandler } from "@/extensions/overrides/codeblock/codeblock-handler";
 import { MermaidBlock } from "@/extensions/overrides/codeblock/mermaid";
-import { stripRemoteImages } from "@/extensions/overrides/image/image";
 import { TableHandler } from "@/extensions/overrides/table-handler";
 import { DocSearch } from "@/extensions/search-replace";
 import { NoteTagHandler } from "@/extensions/tag/tag-handler";
@@ -67,7 +61,7 @@ function initEditor(settings: Partial<Readonly<AppSettings>>): Editor {
     element: editorWrapper,
     extensions: getNoteEditorExtensions(),
     editorProps: {
-      transformPastedHTML: stripRemoteImages,
+      transformPastedHTML: sanitizePastedHTML,
       attributes: {
         spellcheck: settings.spellcheck ? "true" : "false",
       },
@@ -85,9 +79,6 @@ function initEditor(settings: Partial<Readonly<AppSettings>>): Editor {
 function getNoteEditorExtensions() {
   return [
     PasteHandler,
-    GoogleDocsCleanup,
-    WordCleanup,
-    SecurityCleanup,
     DropHandler,
     Markdown,
     MasterShortcuts,

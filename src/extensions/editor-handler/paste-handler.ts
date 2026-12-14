@@ -11,6 +11,31 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import DOMPurify from "dompurify";
 
+export function sanitizePastedHTML(html: string): string {
+  const body = DOMPurify.sanitize(html, {
+    ...DOMPURIFY_CONFIG,
+    RETURN_DOM: true,
+  });
+  for (const img of body.querySelectorAll("img")) {
+    if (/^https?:\/\//i.test(img.getAttribute("src") ?? "")) {
+      img.remove();
+    }
+  }
+  for (const tr of body.querySelectorAll("tr")) {
+    if (!tr.querySelector("td, th")) tr.remove();
+  }
+  for (const cell of body.querySelectorAll("td, th")) {
+    for (const attr of ["colspan", "rowspan"] as const) {
+      if (!cell.hasAttribute(attr)) continue;
+      const val = Number.parseInt(cell.getAttribute(attr) ?? "", 10);
+      if (Number.isNaN(val) || val < 1 || val > 50) {
+        cell.removeAttribute(attr);
+      }
+    }
+  }
+  return body.innerHTML;
+}
+
 export const PasteHandler = Extension.create({
   name: "paste-handler",
 
@@ -58,7 +83,7 @@ export const PasteHandler = Extension.create({
             }
             const html = clipboardData.getData("text/html");
             const plainText = clipboardData.getData("text/plain");
-            if (plainText.length > MAX_CHARACTERS || html.length > MAX_CHARACTERS * 5) {
+            if (plainText.length > MAX_CHARACTERS || html.length > MAX_CHARACTERS) {
               event.preventDefault();
               return true;
             }
@@ -87,43 +112,5 @@ export const PasteHandler = Extension.create({
         },
       }),
     ];
-  },
-});
-
-export const GoogleDocsCleanup = Extension.create({
-  name: "googleDocsCleanup",
-  transformPastedHTML(html) {
-    return (
-      html
-        // Remove Google Docs spans with inline styles
-        .replace(/<span[^>]*style="[^"]*"[^>]*>(.*?)<\/span>/gi, "$1")
-        // Remove Google Docs IDs
-        .replace(/\s+id="docs-internal-[^"]*"/gi, "")
-        // Remove empty spans
-        .replace(/<span>(.*?)<\/span>/gi, "$1")
-    );
-  },
-});
-
-export const WordCleanup = Extension.create({
-  name: "wordCleanup",
-  transformPastedHTML(html) {
-    return (
-      html
-        // Remove Word-specific classes
-        .replace(/\s+class="Mso[^"]*"/gi, "")
-        // Remove Word-specific tags
-        .replace(/<o:p>.*?<\/o:p>/gi, "")
-        // Remove conditional comments
-        .replace(/<!--\[if.*?<!\[endif\]-->/gs, "")
-    );
-  },
-});
-
-export const SecurityCleanup = Extension.create({
-  name: "securityCleanup",
-  priority: 1000,
-  transformPastedHTML(html) {
-    return DOMPurify.sanitize(html, DOMPURIFY_CONFIG);
   },
 });

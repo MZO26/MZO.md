@@ -77,12 +77,11 @@ async function setImportedContent(files: ImportContent[]): Promise<Result<Create
         );
         continue;
       }
-      const text = extractText(json);
       const payload: CreateNotePayload = {
         title: titleGenerator(json),
         snippet: snippetGenerator(json),
         content: json,
-        plain_text: text,
+        plain_text: extractText(json),
         ...docWalker(json),
         pinned: false,
       };

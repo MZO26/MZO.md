@@ -37,13 +37,13 @@ function recreateEditorState(editor: Editor, doc: JSONContent) {
 
 const getDomParser = (): DOMParser => (EditorRequestState.domParser ??= new DOMParser());
 
+function isSystemTag(tag: string | null): tag is KnownSystemTag {
+  return tag !== null && Object.hasOwn(SYSTEM_TAG_LABELS, tag);
+}
+
 interface InitialDocOptions {
   title?: string | undefined;
   activeTag?: string | null | undefined;
-}
-
-function isSystemTag(tag: string | null): tag is KnownSystemTag {
-  return tag !== null && Object.hasOwn(SYSTEM_TAG_LABELS, tag);
 }
 
 function createInitialDoc({ title, activeTag }: InitialDocOptions = {}): JSONContent {

@@ -77,8 +77,9 @@ const MOVEABLE_CONTAINERS = new Set([
 ]);
 
 const DOMPURIFY_CONFIG: Config = {
-  FORBID_TAGS: ["style", "form", "button", "select", "textarea"],
-  FORBID_ATTR: ["style"],
+  USE_PROFILES: { html: true },
+  FORBID_TAGS: ["style", "colgroup", "col", "form", "button", "select", "textarea"],
+  FORBID_ATTR: ["style", "width", "colwidth"],
   FORCE_BODY: true,
   ALLOWED_URI_REGEXP: /^(?:(?:https|appimg):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
 };
