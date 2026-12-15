@@ -343,6 +343,7 @@ class AppDB {
     CREATE INDEX IF NOT EXISTS idx_note_tags_tag_name ON note_tags(tag_name, note_id);
     CREATE INDEX IF NOT EXISTS idx_note_links_target_id ON note_links(target_id, source_id);
     CREATE INDEX IF NOT EXISTS idx_note_created_at ON notes(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_note_images_hash ON note_images(image_hash, note_id);
     `);
   }
 

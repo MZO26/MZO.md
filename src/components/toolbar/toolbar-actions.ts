@@ -1,101 +1,35 @@
+import { APP_EVENTS, EDITOR_EVENTS } from "@shared/shared-constants";
+
 const TOOLBAR_ACTIONS = {
-  TOGGLE_SIDEBAR: {
-    action: "app:toggle-sidebar",
-    icon: "SquarePaddingLeft",
-  },
-  UNDO: {
-    action: "editor:undo",
-    icon: "Undo2",
-  },
-  REDO: {
-    action: "editor:redo",
-    icon: "Redo2",
-  },
-  SEARCH: {
-    action: "app:toggle-editor-search",
-    icon: "Search",
-  },
-  QUICK_SWITCH: {
-    action: "app:toggle-quick-switch",
-    icon: "FileClock",
-  },
+  TOGGLE_SIDEBAR: { action: APP_EVENTS.TOGGLE_SIDEBAR, icon: "SquarePaddingLeft" },
+  UNDO: { action: EDITOR_EVENTS.UNDO, icon: "Undo2" },
+  REDO: { action: EDITOR_EVENTS.REDO, icon: "Redo2" },
+  SEARCH: { action: APP_EVENTS.TOGGLE_EDITOR_SEARCH, icon: "Search" },
+  QUICK_SWITCH: { action: APP_EVENTS.TOGGLE_QUICK_SWITCH, icon: "FileClock" },
   DIVIDER1: { type: "divider" },
-  BOLD: {
-    action: "editor:bold",
-    icon: "Bold",
-  },
-  ITALIC: {
-    action: "editor:italic",
-    icon: "Italic",
-  },
-  STRIKE: {
-    action: "editor:strike",
-    icon: "Strikethrough",
-  },
-  UNDERLINE: {
-    action: "editor:underline",
-    icon: "Underline",
-  },
-  HIGHLIGHT: {
-    action: "editor:highlight",
-    icon: "Highlighter",
-  },
+  BOLD: { action: EDITOR_EVENTS.BOLD, icon: "Bold" },
+  ITALIC: { action: EDITOR_EVENTS.ITALIC, icon: "Italic" },
+  STRIKE: { action: EDITOR_EVENTS.STRIKE, icon: "Strikethrough" },
+  UNDERLINE: { action: EDITOR_EVENTS.UNDERLINE, icon: "Underline" },
+  HIGHLIGHT: { action: EDITOR_EVENTS.HIGHLIGHT, icon: "Highlighter" },
   DIVIDER2: { type: "divider" },
-  HEADING1: {
-    action: "editor:heading-1",
-    icon: "Heading1",
-  },
-  HEADING2: {
-    action: "editor:heading-2",
-    icon: "Heading2",
-  },
-  HEADING3: {
-    action: "editor:heading-3",
-    icon: "Heading3",
-  },
+  HEADING1: { action: EDITOR_EVENTS.HEADING_1, icon: "Heading1" },
+  HEADING2: { action: EDITOR_EVENTS.HEADING_2, icon: "Heading2" },
+  HEADING3: { action: EDITOR_EVENTS.HEADING_1, icon: "Heading3" },
   DIVIDER3: { type: "divider" },
-  BULLET_LIST: {
-    action: "editor:bullet-list",
-    icon: "List",
-  },
-  ORDERED_LIST: {
-    action: "editor:ordered-list",
-    icon: "ListOrdered",
-  },
-  TASK_LIST: {
-    action: "editor:task-list",
-    icon: "ListChecks",
-  },
-  BLOCK_QUOTE: {
-    action: "editor:block-quote",
-    icon: "TextQuote",
-  },
+  BULLET_LIST: { action: EDITOR_EVENTS.BULLET_LIST, icon: "List" },
+  ORDERED_LIST: { action: EDITOR_EVENTS.ORDERED_LIST, icon: "ListOrdered" },
+  TASK_LIST: { action: EDITOR_EVENTS.TASK_LIST, icon: "ListChecks" },
+  BLOCK_QUOTE: { action: EDITOR_EVENTS.BLOCK_QUOTE, icon: "TextQuote" },
   DIVIDER4: { type: "divider" },
-  INLINE_CODE: {
-    action: "editor:inline-code",
-    icon: "Code",
-  },
-  CODE_BLOCK: {
-    action: "editor:code-block",
-    icon: "CodeXml",
-  },
-  HORIZONTAL_RULE: {
-    action: "editor:horizontal-rule",
-    icon: "SeparatorHorizontal",
-  },
+
+  INLINE_CODE: { action: EDITOR_EVENTS.INLINE_CODE, icon: "Code" },
+  CODE_BLOCK: { action: EDITOR_EVENTS.CODE_BLOCK, icon: "CodeXml" },
+  HORIZONTAL_RULE: { action: EDITOR_EVENTS.HORIZONTAL_RULE, icon: "SeparatorHorizontal" },
   DIVIDER5: { type: "divider" },
-  LINK: {
-    action: "editor:link",
-    icon: "Link",
-  },
-  IMAGE: {
-    action: "editor:image",
-    icon: "Image",
-  },
-  TABLE: {
-    action: "editor:table",
-    icon: "Grid2x2",
-  },
+  LINK: { action: EDITOR_EVENTS.LINK, icon: "Link" },
+  IMAGE: { action: EDITOR_EVENTS.IMAGE, icon: "Image" },
+  TABLE: { action: EDITOR_EVENTS.TABLE, icon: "Grid2x2" },
 } as const;
 
 export { TOOLBAR_ACTIONS };

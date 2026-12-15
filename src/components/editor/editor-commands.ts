@@ -63,17 +63,17 @@ const editorCommands: Record<EditorEventStrings, EditorCommands> = {
   "editor:heading-1": {
     run: (editor) => editor.chain().focus().toggleHeading({ level: 1 }).run(),
     isActive: (editor) => editor.isActive("heading", { level: 1 }),
-    label: "HEADING1",
+    label: "HEADING_1",
   },
   "editor:heading-2": {
     run: (editor) => editor.chain().focus().toggleHeading({ level: 2 }).run(),
     isActive: (editor) => editor.isActive("heading", { level: 2 }),
-    label: "HEADING2",
+    label: "HEADING_2",
   },
   "editor:heading-3": {
     run: (editor) => editor.chain().focus().toggleHeading({ level: 3 }).run(),
     isActive: (editor) => editor.isActive("heading", { level: 3 }),
-    label: "HEADING3",
+    label: "HEADING_3",
   },
   "editor:bullet-list": {
     run: (editor) => editor.chain().focus().toggleBulletList().run(),
