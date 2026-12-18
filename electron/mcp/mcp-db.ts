@@ -78,6 +78,26 @@ const getNoteByTitleStmt = db.prepare(`
   LIMIT 1
 `);
 
+const listTasksStmt = db.prepare(`
+  SELECT t.note_id, n.title AS note_title, t.task_text,
+  t.task_checked, n.updated_at
+  FROM note_tasks t
+  JOIN notes n ON n.id = t.note_id
+  WHERE (${MCP_TAG_FILTER})
+    AND ($checked IS NULL OR t.task_checked = $checked)
+    AND (
+      $query IS NULL
+      OR t.task_text LIKE '%' || $query || '%' ESCAPE '\\'
+      OR n.title LIKE '%' || $query || '%' ESCAPE '\\'
+    )
+    AND (
+      $updated_before IS NULL 
+      OR n.updated_at < $updated_before
+    )
+  ORDER BY t.task_checked ASC, n.updated_at DESC, t.note_id ASC
+  LIMIT $limit
+`);
+
 const ftsStmt = db.prepare(`
   SELECT n.id, n.title,
     snippet(notes_fts, 1, '**', '**', '...', 32) AS search_match
@@ -85,7 +105,7 @@ const ftsStmt = db.prepare(`
   JOIN notes n ON n.rowid = notes_fts.rowid
   WHERE notes_fts MATCH $ftsQuery AND ${MCP_TAG_FILTER}
   ORDER BY notes_fts.rank ASC
-  LIMIT 5
+  LIMIT 10
 `);
 
-export { db, ftsStmt, getNoteByIdStmt, getNoteByTitleStmt, listNotesStmt };
+export { db, ftsStmt, getNoteByIdStmt, getNoteByTitleStmt, listNotesStmt, listTasksStmt };

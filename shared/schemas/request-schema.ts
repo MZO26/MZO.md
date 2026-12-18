@@ -200,7 +200,7 @@ function getRequestExtensions() {
       listKeymap: false,
       taskItem: false,
     }),
-    CustomTaskItem.configure({ nested: false }),
+    CustomTaskItem.configure({ nested: true }),
     LinkWithTitle.configure({
       openOnClick: false,
       defaultProtocol: "https",

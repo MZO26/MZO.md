@@ -233,6 +233,7 @@ const strongSignals = [
   /\$\$.+?\$\$/s,
   /\[\[[^\]\n]+\]\]/,
   /^>[ \t]*\[!(?:note|tip|warning|danger|info)\]/im,
+  /^[ \t]*[-*+][ \t]+\[[ xX]\][ \t]/m,
 ];
 
 const inlinePatterns = [

@@ -1,4 +1,10 @@
-import { ftsStmt, getNoteByIdStmt, getNoteByTitleStmt, listNotesStmt } from "@electron/mcp/mcp-db";
+import {
+  ftsStmt,
+  getNoteByIdStmt,
+  getNoteByTitleStmt,
+  listNotesStmt,
+  listTasksStmt,
+} from "@electron/mcp/mcp-db";
 import {
   DEFAULT_MAX_CHARS,
   normalize,
@@ -15,10 +21,40 @@ import {
   type MCPNoteRequest,
   MCPNoteRequestSchema,
   type MCPNoteRow,
+  type MCPTaskRequest,
+  MCPTaskRequestSchema,
+  type MCPTasksInput,
 } from "@shared/schemas/mcp-schema";
-import { type Id, type SearchResult, SearchResultSchema } from "@shared/schemas/note-schema";
+import {
+  DbBoolCodec,
+  type Id,
+  type SearchResult,
+  SearchResultSchema,
+} from "@shared/schemas/note-schema";
 import type { Result } from "@shared/shared-types";
 import { z, type ZodError } from "zod";
+
+function listTasks({
+  task_checked,
+  query,
+  updated_before,
+  limit,
+}: MCPTasksInput): Result<MCPTaskRequest[], AppErrorCode | ZodError> {
+  const rows = listTasksStmt.all({
+    $checked: task_checked === undefined ? null : DbBoolCodec.encode(task_checked),
+    $query: query ? query.replace(/[\\%_]/g, "\\$&") : null,
+    $updated_before: updated_before ?? null,
+    $limit: limit,
+  }) as (Omit<MCPTaskRequest, "task_checked"> & { task_checked: 0 | 1 })[];
+  const validated = z
+    .array(MCPTaskRequestSchema)
+    .safeParse(rows.map((r) => ({ ...r, task_checked: DbBoolCodec.decode(r.task_checked) })));
+  if (!validated.success) {
+    console.error("[MCP]: list-tasks validation failed:", validated.error.issues);
+    return { success: false, error: AppErrorCode.InvalidData };
+  }
+  return { success: true, data: validated.data };
+}
 
 function queryFts(query: string): Result<Omit<SearchResult, "rank">[], AppErrorCode | ZodError> {
   const strictQuery = normalize(query, "AND");
@@ -97,4 +133,4 @@ function getById({
   }
 }
 
-export { getById, listAvailableNotes, queryFts };
+export { getById, listAvailableNotes, listTasks, queryFts };

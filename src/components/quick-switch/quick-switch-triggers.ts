@@ -42,7 +42,6 @@ async function triggerInsertNoteTag(selected: Readonly<TagSectionBadge>, isShift
     return;
   }
   await applyView(activeTag === clickedTag ? null : clickedTag);
-  return;
 }
 
 function triggerInsertWikilink(selected: Readonly<WikilinkSectionBadge>) {
@@ -64,7 +63,6 @@ function triggerInsertWikilink(selected: Readonly<WikilinkSectionBadge>) {
       title: normalizedTitle,
     })
     .run();
-  return;
 }
 
 async function triggerFtsBadgeSelect(selected: Readonly<QuickSwitchFullTextItem>) {
@@ -78,7 +76,6 @@ async function triggerFtsBadgeSelect(selected: Readonly<QuickSwitchFullTextItem>
     }),
   );
   await restoreSidebarScope();
-  return;
 }
 
 async function triggerNoteBadgeSelect(selected: Readonly<NoteSectionBadge>, isShift: boolean) {
@@ -99,7 +96,6 @@ async function triggerNoteBadgeSelect(selected: Readonly<NoteSectionBadge>, isSh
   const loading = createGlobalSpinner();
   await loading.wrap(() => handleSelectNote(selected.id));
   await restoreSidebarScope();
-  return;
 }
 
 function triggerFocusImageByHash(selected: Readonly<ImageItem>) {
@@ -108,7 +104,6 @@ function triggerFocusImageByHash(selected: Readonly<ImageItem>) {
   if (pos !== null) {
     editor.chain().focus().setNodeSelection(pos).scrollIntoView().run();
   }
-  return;
 }
 
 async function triggerCreateNote(selected: Readonly<QuickSwitchDisplayBadge>) {
@@ -121,7 +116,6 @@ async function triggerCreateNote(selected: Readonly<QuickSwitchDisplayBadge>) {
   });
   editor.commands.focus();
   await restoreSidebarScope();
-  return;
 }
 
 export {

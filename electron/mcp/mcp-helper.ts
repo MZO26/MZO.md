@@ -1,5 +1,9 @@
 import { AppErrorCode } from "@shared/errors";
-import type { MCPNoteListRequest, MCPNoteRequest } from "@shared/schemas/mcp-schema";
+import type {
+  MCPNoteListRequest,
+  MCPNoteRequest,
+  MCPTaskRequest,
+} from "@shared/schemas/mcp-schema";
 import type { SearchResult } from "@shared/schemas/note-schema";
 import { getMarkdownManager } from "@shared/schemas/request-schema";
 import type { Failure } from "@shared/shared-types";
@@ -105,11 +109,30 @@ function formatNoteRequestOutput(request: MCPNoteRequest) {
   return `${header}\n\n---\n\n${markdown}`;
 }
 
+type TaskFormat = { title: string; updatedAt: string; tasks: string[] };
+
+function formatNoteTaskRequestOutput(results: MCPTaskRequest[]): string {
+  if (results.length === 0) return "No matching tasks found.";
+  const tasksPerNote = results.reduce<Map<MCPTaskRequest["note_id"], TaskFormat>>((acc, c) => {
+    let entry = acc.get(c.note_id);
+    if (!entry) {
+      entry = { title: c.note_title, updatedAt: c.updated_at, tasks: [] };
+      acc.set(c.note_id, entry);
+    }
+    entry.tasks.push(`- [${c.task_checked ? "x" : " "}] ${c.task_text}`);
+    return acc;
+  }, new Map<MCPTaskRequest["note_id"], TaskFormat>());
+  return Array.from(tasksPerNote, ([id, { title, updatedAt, tasks }]) =>
+    [`## ${title}`, `ID: ${id} | Updated: ${updatedAt.slice(0, 10)}`, ...tasks].join("\n"),
+  ).join("\n\n");
+}
+
 export {
   decideErrorMsg,
   formatFtsRequestOutput,
   formatNoteListRequestOutput,
   formatNoteRequestOutput,
+  formatNoteTaskRequestOutput,
   normalize,
   serialize,
   sliceMarkdown,

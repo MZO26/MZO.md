@@ -309,10 +309,6 @@
   transform: scale(0.97);
 }
 
-.tag-node::after {
-  content: "\200B";
-}
-
 .ProseMirror a {
   color: var(--tag-color);
   text-decoration: underline;

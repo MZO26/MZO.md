@@ -11,7 +11,7 @@ import { localStore, stateStore } from "@shared/state";
 
 function initToolbar(editorContainer: HTMLDivElement) {
   const toolbarContainer = requireElement<HTMLDivElement>("#toolbar", editorContainer);
-  buildToolbarMenu(toolbarContainer, TOOLBAR_ACTIONS);
+  const unsubMenu = buildToolbarMenu(toolbarContainer, TOOLBAR_ACTIONS);
   const unsubListeners = setupToolbarListeners(toolbarContainer, TOOLBAR_ACTIONS);
   const unsubAppEvents = appEvents.onMany({
     [APP_EVENTS.TOGGLE_TOOLBAR]: () => {
@@ -27,6 +27,7 @@ function initToolbar(editorContainer: HTMLDivElement) {
     },
   });
   return function unsubscribe() {
+    unsubMenu();
     unsubListeners();
     unsubAppEvents();
   };

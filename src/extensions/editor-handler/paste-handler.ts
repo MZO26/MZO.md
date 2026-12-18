@@ -11,6 +11,9 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import DOMPurify from "dompurify";
 
+const RICH_HTML_RE =
+  /<(?:h[1-6]|strong|em|i|u|s|del|sub|sup|mark|ul|ol|li|table|blockquote|a|img|hr)\b|<b>|data-type=["']task/i;
+
 export function sanitizePastedHTML(html: string): string {
   const body = DOMPurify.sanitize(html, {
     ...DOMPURIFY_CONFIG,
@@ -88,24 +91,22 @@ export const PasteHandler = Extension.create({
               return true;
             }
             const isCodeEditorHtml = clipboardData.types.includes("vscode-editor-data");
-            if ((!html || isCodeEditorHtml) && looksLikeMarkdown(plainText)) {
-              const loading = createGlobalSpinner(200);
-              void loading.wrap(() => {
-                try {
-                  const json = getMarkdownManager().parse(plainText);
-                  const sanitized = sanitizeDoc(json, editor.state.schema);
-                  if (!sanitized?.content?.length) return false;
-                  event.preventDefault();
-                  editor.commands.insertContent(sanitized.content);
-                  return true;
-                } catch (error) {
-                  rendererLogger.appError(
-                    "[PasteHandler]: Failed to insert clipboard content",
-                    error,
-                  );
-                  return false;
-                }
-              });
+            const hasRichHtml = !!html && RICH_HTML_RE.test(html);
+            if ((!hasRichHtml || isCodeEditorHtml) && looksLikeMarkdown(plainText)) {
+              try {
+                const json = getMarkdownManager().parse(plainText);
+                const sanitized = sanitizeDoc(json, editor.state.schema);
+                if (!sanitized?.content?.length) return false;
+                event.preventDefault();
+                editor.commands.insertContent(sanitized.content);
+                return true;
+              } catch (error) {
+                rendererLogger.appError(
+                  "[PasteHandler]: Failed to insert clipboard content",
+                  error,
+                );
+                return false;
+              }
             }
             return false;
           },

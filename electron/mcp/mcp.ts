@@ -1,18 +1,21 @@
 import { handleShutdown } from "@electron/mcp/mcp-handler";
 import {
   decideErrorMsg,
-  DEFAULT_MAX_CHARS,
   formatFtsRequestOutput,
   formatNoteListRequestOutput,
   formatNoteRequestOutput,
+  formatNoteTaskRequestOutput,
 } from "@electron/mcp/mcp-helper";
-import { getById, listAvailableNotes, queryFts } from "@electron/mcp/mcp-tools";
+import { getById, listAvailableNotes, listTasks, queryFts } from "@electron/mcp/mcp-tools";
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { AppErrorCode } from "@shared/errors";
-import { IdSchema } from "@shared/schemas/note-schema";
-import { MAX_SEARCH_LENGTH, MIN_SEARCH_LENGTH } from "@shared/shared-constants";
-import z from "zod";
+import {
+  MCPGetNoteInputSchema,
+  MCPListNotesInputSchema,
+  MCPSearchNotesInputSchema,
+  MCPTasksInputSchema,
+} from "@shared/schemas/mcp-schema";
 
 const APP_VERSION = process.env["APP_VERSION"]?.trim() || "0.0.0";
 
@@ -22,7 +25,7 @@ function createServer() {
     {
       maxToolInputElements: 10_000,
       instructions:
-        "Read-only access to personal Markdown notes tagged with 'mcp'. " +
+        "Read-only access to personal Markdown notes. " +
         "Use 'search-notes' for keyword lookups or 'list-notes' to browse available notes, " +
         "then call 'get-note' with the returned ID to read the content. " +
         "Long notes are truncated at 'maxChars' (default 15,000); use 'offset' to read further.",
@@ -32,16 +35,8 @@ function createServer() {
     "list-notes",
     {
       description:
-        "List top 100 notes with their id, title and created_at timestamp. Only returns notes tagged with 'mcp'",
-      inputSchema: z.object({
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(100)
-          .default(20)
-          .describe("Maximum number of notes to return (1-100)."),
-      }),
+        "List up to 100 notes (ID, title, created_at), ordered by most recently updated. Use for browsing or getting an overview; use search for keyword queries and get-note to read full content.",
+      inputSchema: MCPListNotesInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ limit }) => {
@@ -74,40 +69,14 @@ function createServer() {
   server.registerTool(
     "get-note",
     {
-      description: "Get a specific note as markdown. Only returns notes tagged with 'mcp'",
-      inputSchema: z
-        .object({
-          id: IdSchema.optional().describe(
-            "Note ID (preferred, e.g. from list-notes or search-notes)",
-          ),
-          title: z
-            .string()
-            .min(1)
-            .max(50)
-            .optional()
-            .describe("Exact title of the note (fallback if ID is unknown)"),
-          offset: z
-            .number()
-            .int()
-            .min(0)
-            .default(0)
-            .describe("Character offset to start reading from (default: 0)."),
-          maxChars: z
-            .number()
-            .int()
-            .min(1000)
-            .max(50_000)
-            .default(DEFAULT_MAX_CHARS)
-            .describe("Maximum characters to return (1000-50000, default: 15000)."),
-        })
-        .refine((v) => v.id !== undefined || v.title !== undefined, {
-          message: "Provide either 'id' or 'title'.",
-        }),
+      description:
+        "Fetch the full Markdown content and metadata of a single note by its ID. Use after finding a relevant note ID via search, list, or task tools.",
+      inputSchema: MCPGetNoteInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ id, title, offset, maxChars }) => {
+    (input) => {
       try {
-        const request = getById({ id, title, offset, maxChars });
+        const request = getById(input);
         if (!request.success) {
           console.error("[MCP]: get-note failed:", request.error);
           return {
@@ -133,18 +102,46 @@ function createServer() {
     },
   );
   server.registerTool(
+    "list-tasks",
+    {
+      description:
+        "List tasks filtered by checked status, text match (between 2 and 100 characters), and updated_before date.",
+      inputSchema: MCPTasksInputSchema,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    (input) => {
+      try {
+        const request = listTasks(input);
+        if (!request.success) {
+          console.error("[MCP]: list-tasks failed:", request.error);
+          return {
+            content: [{ type: "text", text: decideErrorMsg(request) }],
+            isError: true,
+          };
+        }
+        return {
+          content: [{ type: "text", text: formatNoteTaskRequestOutput(request.data) }],
+        };
+      } catch (error: unknown) {
+        console.error("[MCP]: list-tasks threw:", error);
+        return {
+          content: [
+            {
+              type: "text",
+              text: decideErrorMsg({ success: false, error: AppErrorCode.DBError }),
+            },
+          ],
+          isError: true,
+        };
+      }
+    },
+  );
+  server.registerTool(
     "search-notes",
     {
       description:
-        "Search notes and get contextual snippets (Limited to 5 results). Query should be greater than 2 characters and smaller than 100. Only returns notes tagged with 'mcp'",
-      inputSchema: z.object({
-        query: z
-          .string()
-          .trim()
-          .min(MIN_SEARCH_LENGTH)
-          .max(MAX_SEARCH_LENGTH)
-          .describe("Search in content of notes"),
-      }),
+        "Search notes and get contextual snippets (Limited to 10 results). Query should be greater than 2 characters and smaller than 100.",
+      inputSchema: MCPSearchNotesInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ query }) => {
