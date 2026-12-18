@@ -176,13 +176,27 @@ function checkRateLimit(channel: ValueOf<typeof IPC_CHANNELS>, cooldownMs: Value
  * const safe = validation(NoteCreateSchema, rawPayload); // NoteCreate
  */
 
-function validation<T extends z.ZodType>(schema: T, payload: unknown) {
-  const result = schema.safeParse(payload);
-  if (!result.success) {
-    mainLogger.appError("[Validation]: Validation failed:", z.prettifyError(result.error));
-    throw result.error;
-  }
-  return result.data;
+function getCaller(
+  omitBelow: Parameters<typeof Error.captureStackTrace>[1],
+  maxFrames = 3,
+): string {
+  const holder: { stack?: string } = {};
+  Error.captureStackTrace(holder, omitBelow);
+  return (
+    holder.stack
+      ?.split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith("at "))
+      .slice(0, maxFrames)
+      .join(" ← ") || "Unknown caller"
+  );
 }
 
+function validation<T extends z.ZodType>(schema: T, payload: unknown): z.infer<T> {
+  const result = schema.safeParse(payload);
+  if (result.success) return result.data;
+  const label = schema.description || getCaller(validation);
+  mainLogger.appError(`[Validation] (${label}) failed:\n${z.prettifyError(result.error)}`);
+  throw result.error;
+}
 export { LIMITS, checkRateLimit, registerIpc, validateSender, validation, withErrorHandling };

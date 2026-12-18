@@ -22,7 +22,6 @@ const TOOLBAR_ACTIONS = {
   TASK_LIST: { action: EDITOR_EVENTS.TASK_LIST, icon: "ListChecks" },
   BLOCK_QUOTE: { action: EDITOR_EVENTS.BLOCK_QUOTE, icon: "TextQuote" },
   DIVIDER4: { type: "divider" },
-
   INLINE_CODE: { action: EDITOR_EVENTS.INLINE_CODE, icon: "Code" },
   CODE_BLOCK: { action: EDITOR_EVENTS.CODE_BLOCK, icon: "CodeXml" },
   HORIZONTAL_RULE: { action: EDITOR_EVENTS.HORIZONTAL_RULE, icon: "SeparatorHorizontal" },

@@ -4,6 +4,7 @@ import { debounce } from "@/utils/helpers";
 import { useCore, useUI } from "@/utils/registry";
 import type { SearchQuery } from "@shared/schemas/note-schema";
 import { APP_EVENTS, MIN_SEARCH_LENGTH } from "@shared/shared-constants";
+import type { Editor } from "@tiptap/core";
 
 export interface EditorSearchState {
   isOpen: boolean;
@@ -80,41 +81,31 @@ function initEditorSearch(editorWrapper: HTMLDivElement) {
     searchNext.disabled = disabled;
   }
 
-  function decideQueryOption(options: QueryOptions, esState: Readonly<EditorSearchState>) {
-    const { editor } = useCore("editor");
-    switch (options) {
-      case "new":
-        editor.commands.docSearchSetQuery(esState.query);
-        return;
-      case "prev":
-        editor.commands.docSearchPrev();
-        return;
-      case "next":
-        editor.commands.docSearchNext();
-        return;
-      case "clear":
-        editor.commands.docSearchClear();
-        return;
-      case "replace-one":
-        editor.commands.docSearchSetReplacement(esState.replaceText);
-        editor.commands.docSearchReplaceCurrent();
-        return;
-      case "replace-all":
-        editor.commands.docSearchSetReplacement(esState.replaceText);
-        editor.commands.docSearchReplaceAll();
-        return;
-      default:
-        options satisfies never;
-    }
-  }
+  const QUERY_OPTIONS: Record<
+    QueryOptions,
+    (editor: Editor, esState: Readonly<EditorSearchState>) => void
+  > = {
+    new: (editor, esState) => editor.commands.docSearchSetQuery(esState.query),
+    prev: (editor) => editor.commands.docSearchPrev(),
+    next: (editor) => editor.commands.docSearchNext(),
+    clear: (editor) => editor.commands.docSearchClear(),
+    "replace-one": (editor, esState) => {
+      editor.commands.docSearchSetReplacement(esState.replaceText);
+      editor.commands.docSearchReplaceCurrent();
+    },
+    "replace-all": (editor, esState) => {
+      editor.commands.docSearchSetReplacement(esState.replaceText);
+      editor.commands.docSearchReplaceAll();
+    },
+  };
 
   function changeDisplay(...[queryOptions, esState, options]: ChangeDisplayArgs) {
     const { searchInputEditor } = useUI("searchInputEditor");
-    decideQueryOption(queryOptions, esState);
+    const { editor } = useCore("editor");
+    QUERY_OPTIONS[queryOptions](editor, esState);
     if (queryOptions === "new") {
       esState.isOpen = true;
     } else if (queryOptions === "clear") {
-      const { editor } = useCore("editor");
       const { replaceInputEditor } = useUI("replaceInputEditor");
       resetEditorSearchState(esState);
       searchInputEditor.value = "";

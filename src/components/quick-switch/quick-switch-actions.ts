@@ -3,11 +3,19 @@ import type { EditorEventStrings } from "@/api/event-emitter";
 import { editorCommands } from "@/components/editor/editor-commands";
 import type { QuickSwitchState } from "@/components/quick-switch/quick-switch-init";
 import { filterByTitle, getMatchedImageItems } from "@/components/quick-switch/quick-switch-search";
+import {
+  triggerCreateNote,
+  triggerFocusImageByHash,
+  triggerFtsBadgeSelect,
+  triggerInsertNoteTag,
+  triggerInsertWikilink,
+  triggerNoteBadgeSelect,
+} from "@/components/quick-switch/quick-switch-triggers";
 import { renderTitleList } from "@/components/quick-switch/quick-switch-ui";
 import { settingsCommands, type SettingEventStrings } from "@/settings/settings-commands";
 import { SYSTEM_TAGS } from "@/utils/constants";
 import { memoize, rendererLogger } from "@/utils/helpers";
-import { useCore } from "@/utils/registry";
+import { useCore, useDialog } from "@/utils/registry";
 import type { NoteSection, QuickSwitchDisplayBadge, Sections } from "@/utils/types";
 import { isNoteID, type Id, type Link, type NoteListItem } from "@shared/schemas/note-schema";
 import { noteStore, settingsStore, stateStore } from "@shared/state";
@@ -108,12 +116,6 @@ async function getTags(notes: readonly NoteListItem[]): Promise<QuickSwitchDispl
     }
   }
   const activeTag = settingsStore.get("active_tag");
-  const badge = (title: string, count: number, isActive: boolean): QuickSwitchDisplayBadge => ({
-    title,
-    section: "tag" as const,
-    count,
-    isActive,
-  });
   const entries = [...tagCount.entries()].sort(([, a], [, b]) => b - a);
   const imgTagCount = await getNotesWithImages()
     .then((v) => (v.success && Array.isArray(v.data) ? v.data.length : 0))
@@ -122,7 +124,12 @@ async function getTags(notes: readonly NoteListItem[]): Promise<QuickSwitchDispl
       return 0;
     });
   entries.push([SYSTEM_TAGS.UNTAGGED, untaggedCount], [SYSTEM_TAGS.WITH_IMAGES, imgTagCount]);
-  return entries.map(([tag, count]) => badge(tag, count, activeTag === tag));
+  return entries.map(([title, count]) => ({
+    title,
+    section: "tag" as const,
+    count,
+    isActive: activeTag === title,
+  })) satisfies QuickSwitchDisplayBadge[];
 }
 
 function toDisplayBadges(
@@ -136,7 +143,18 @@ function toDisplayBadges(
     if (badges.length >= limit) break;
     const note = noteIndex.get(id);
     if (note) {
-      badges.push({ id: note.id, title: note.title, section });
+      const total = note.tasks.length;
+      const openTitles = note.tasks.flatMap((t) =>
+        !t.task_checked ? [t.task_text.trim() || "(Untitled task)"] : [],
+      );
+      const completed = total - openTitles.length;
+      console.log(note.title, note.tasks);
+      badges.push({
+        id: note.id,
+        title: note.title,
+        section,
+        ...(total > 0 ? { tasks: { completed, total, openTitles } } : {}),
+      });
     }
   }
   return badges;
@@ -150,27 +168,27 @@ async function computeDisplayNotes() {
   if (!activeNote) return recentBadges;
   const { backlinks, outgoingLinks } = computeActiveNoteLinks(activeNote, notes);
   const relatedNotes = await getSimilarityMatching(activeNote.id, notes, noteIndex);
-  return [
-    ...recentBadges,
-    ...toDisplayBadges(
-      backlinks.map((l) => l.id),
-      "backlink",
-      noteIndex,
+  const sections = [
+    [backlinks, "backlink"],
+    [outgoingLinks, "outgoing"],
+    [relatedNotes, "related"],
+  ] as const;
+  return recentBadges.concat(
+    sections.flatMap(([items, section]) =>
+      toDisplayBadges(
+        items.map((item) => item.id),
+        section,
+        noteIndex,
+      ),
     ),
-    ...toDisplayBadges(
-      outgoingLinks.map((l) => l.id),
-      "outgoing",
-      noteIndex,
-    ),
-    ...toDisplayBadges(
-      relatedNotes.map((n) => n.id),
-      "related",
-      noteIndex,
-    ),
-  ];
+  );
 }
 
-async function getAllCommands(id: Id | null, nextQuery: string = ">", qsState: QuickSwitchState) {
+async function getAllCommands(
+  id: Id | null,
+  nextQuery: string = ">",
+  qsState: Readonly<QuickSwitchState>,
+) {
   const cmdQuery = nextQuery.slice(1).trim();
   const matchedCommands = filterByTitle(cmdQuery, getAllUsableEditorCommands());
   const matchedSettings = filterByTitle(cmdQuery, getSettingsCommands());
@@ -238,4 +256,53 @@ function setDisplay(notes: readonly QuickSwitchDisplayBadge[], qsState: QuickSwi
   renderTitleList(qsState);
 }
 
-export { computeDisplayNotes, getAllCommands, getAllTags, setDisplay, toDisplayBadges };
+async function selectActive(
+  qsState: Readonly<QuickSwitchState>,
+  event?: KeyboardEvent | MouseEvent,
+) {
+  const { switchDialog } = useDialog("switchDialog");
+  const selected = qsState.currentDisplayNotes[qsState.activeIndex];
+  if (!selected) return;
+  switchDialog.close();
+  const isShift = !!event?.shiftKey;
+  const section = selected.section;
+  switch (section) {
+    case "command": {
+      if (!stateStore.get("activeId")) return;
+      const { editor } = useCore("editor");
+      void editorCommands[selected.commandKey]?.run(editor);
+      return;
+    }
+    case "setting":
+      void settingsCommands[selected.commandKey]?.run();
+      return;
+    case "images":
+      return triggerFocusImageByHash(selected);
+    case "tag":
+      return triggerInsertNoteTag(selected, isShift);
+    case "wikilink":
+      return triggerInsertWikilink(selected);
+    case "create":
+      return triggerCreateNote(selected);
+    case "search":
+    case "recent":
+    case "backlink":
+    case "outgoing":
+    case "related":
+      return triggerNoteBadgeSelect(selected, isShift);
+    case "fulltext":
+      return triggerFtsBadgeSelect(selected);
+    default:
+      section satisfies never;
+      return "";
+  }
+}
+
+export {
+  computeDisplayNotes,
+  getAllCommands,
+  getAllTags,
+  selectActive,
+  setDisplay,
+  toDisplayBadges,
+};

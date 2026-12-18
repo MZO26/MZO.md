@@ -877,6 +877,12 @@ svg.empty-state-icon {
   margin-left: auto;
   flex-shrink: 0;
   user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-switch-task-badge-done {
+  color: var(--accent-primary);
+  opacity: 1;
 }
 
 .quick-switch-command-badge + .quick-switch-command-badge {

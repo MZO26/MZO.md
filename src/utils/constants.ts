@@ -153,11 +153,14 @@ const EDITOR_WIDTH_LABELS = {
 
 const NOTE_SECTION = ["search", "recent", "backlink", "outgoing", "related", "create"] as const;
 
+const CHECKMARK = "\u2713";
+
 export {
   ALLOWED_TYPES,
   BACKUP_LABELS,
   BASE_MERMAID_CONFIG,
   CALLOUT_LABELS,
+  CHECKMARK,
   CODE_THEME_MAP,
   DEBOUNCE_MS,
   DOMPURIFY_CONFIG,

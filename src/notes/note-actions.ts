@@ -20,6 +20,7 @@ import {
   docWalker,
   extractText,
   snippetGenerator,
+  taskWalker,
   titleGenerator,
 } from "@/components/editor/editor-generators";
 import { initEditorContent } from "@/components/editor/editor-init";
@@ -68,6 +69,7 @@ async function handleCreateNote(options: CreateNoteOptions = {}) {
     snippet: snippetGenerator(doc),
     plain_text: extractText(doc),
     ...docWalker(doc),
+    tasks: taskWalker(doc),
     title: activeTitle ?? UNTITLED,
     pinned: false,
   };
@@ -264,6 +266,7 @@ async function handleSaveNote(id: Id, options: { flush?: boolean } = {}) {
     content,
     plain_text: text,
     ...docWalker(content),
+    tasks: taskWalker(content),
   };
   const result = await updateNote(payload, options);
   if (!result.success) {
@@ -401,13 +404,13 @@ async function handleSelectNote(
 async function handleExtractToNote(id: Id, content: JSONContent) {
   const doc = ensureEditorDoc(content);
   if (!doc) return;
-  const text = extractText(doc);
   const extractedData = docWalker(doc);
   const payload: CreateNotePayload = {
     content: doc,
     snippet: snippetGenerator(doc),
-    plain_text: text,
+    plain_text: extractText(doc),
     ...extractedData,
+    tasks: taskWalker(doc),
     links: [...extractedData.links, id],
     title: titleGenerator(doc) ?? UNTITLED,
     pinned: false,
@@ -453,6 +456,7 @@ async function handleCreateWelcomeNote(note: Readonly<WelcomeNote>) {
     snippet: snippetGenerator(doc),
     plain_text: extractText(doc),
     ...docWalker(doc),
+    tasks: taskWalker(doc),
     title: note.title,
     pinned: true,
   };

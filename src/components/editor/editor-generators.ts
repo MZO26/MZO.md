@@ -1,13 +1,7 @@
 import { isNoteID, type Id } from "@shared/schemas/note-schema";
-import { getCachedEditorExtensions } from "@shared/schemas/request-schema";
+import { getCachedSchema } from "@shared/schemas/request-schema";
 import { UNTITLED } from "@shared/shared-constants";
-import {
-  getSchema,
-  getText,
-  type Extensions,
-  type JSONContent,
-  type TextSerializer,
-} from "@tiptap/core";
+import { getText, type JSONContent, type TextSerializer } from "@tiptap/core";
 import { Node as PMNode } from "@tiptap/pm/model";
 
 const textSerializers: Record<string, TextSerializer> = {
@@ -22,28 +16,23 @@ const TEXT_OPTIONS = {
   textSerializers,
 };
 
-function createTextExtractor(extensions: Extensions) {
-  const schema = getSchema(extensions);
-  return function extractText(doc: JSONContent) {
-    const node = PMNode.fromJSON(schema, doc);
-    return getText(node, TEXT_OPTIONS).replace(/\s+/g, " ").trim();
-  };
+function textExtractor(doc: PMNode) {
+  return getText(doc, TEXT_OPTIONS).replace(/\s+/g, " ").trim();
 }
-
-const extractText = createTextExtractor(getCachedEditorExtensions());
 
 function walkDoc(doc: PMNode) {
   const links = new Set<Id>();
   const tags = new Set<string>();
   const images = new Set<string>();
   doc.descendants((node) => {
+    if (node.type.spec.code) return false;
     switch (node.type.name) {
       case "wikilink": {
         const id = node.attrs["id"];
         if (typeof id === "string" && isNoteID(id)) {
           links.add(id);
         }
-        break;
+        return false;
       }
       case "noteTag": {
         const name = node.attrs["id"];
@@ -53,7 +42,7 @@ function walkDoc(doc: PMNode) {
             tags.add(normalized);
           }
         }
-        break;
+        return false;
       }
       case "image": {
         const src = node.attrs["src"];
@@ -61,9 +50,10 @@ function walkDoc(doc: PMNode) {
           const hash = src.slice("appimg:///".length).trim();
           if (hash.length > 0) images.add(hash);
         }
-        break;
+        return false;
       }
     }
+    return true;
   });
   return {
     links: Array.from(links),
@@ -72,12 +62,60 @@ function walkDoc(doc: PMNode) {
   };
 }
 
-function createDocWalker(extensions: Extensions) {
-  const schema = getSchema(extensions);
-  return (doc: JSONContent) => walkDoc(PMNode.fromJSON(schema, doc));
+function createDocWalker<T>(fn: (doc: PMNode) => T) {
+  return (doc: JSONContent): T => fn(PMNode.fromJSON(getCachedSchema(), doc));
 }
 
-const docWalker = createDocWalker(getCachedEditorExtensions());
+const docWalker = createDocWalker(walkDoc);
+const taskWalker = createDocWalker(extractTasks);
+const extractText = createDocWalker(textExtractor);
+
+export interface ExtractedTask {
+  task_id: string;
+  task_checked: boolean;
+  task_text: string;
+}
+
+function getTaskText(node: PMNode): string {
+  return node
+    .textBetween(0, node.content.size, " ", (leafNode) => {
+      switch (leafNode.type.name) {
+        case "hardBreak":
+          return " ";
+        case "wikilink":
+          return leafNode.attrs["title"] ?? "";
+        case "noteTag":
+          return `#${leafNode.attrs["id"] ?? ""}`;
+        default:
+          return "";
+      }
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractTasks(doc: PMNode) {
+  const tasks: ExtractedTask[] = [];
+  const seen = new Set<string>();
+  doc.descendants((node) => {
+    if (node.type.spec.code) return false;
+    if (node.type.name === "taskItem") {
+      const id = node.attrs["id"];
+      const text = getTaskText(node);
+      if (typeof id === "string" && id.length === 36 && text.length > 0 && !seen.has(id)) {
+        seen.add(id);
+        tasks.push({
+          task_id: id,
+          task_checked: !!node.attrs["checked"],
+          task_text: text,
+        });
+      }
+      return true;
+    }
+    return !node.isTextblock;
+  });
+  return tasks;
+}
 
 function textConverter(plainText: string) {
   const cleanText = plainText.trim();
@@ -145,4 +183,12 @@ function snippetGenerator(doc: JSONContent) {
   return cleaned.length > 100 ? cleaned.slice(0, 97) + "..." : cleaned;
 }
 
-export { docWalker, extractText, snippetGenerator, textConverter, titleGenerator, truncateTitle };
+export {
+  docWalker,
+  extractText,
+  snippetGenerator,
+  taskWalker,
+  textConverter,
+  titleGenerator,
+  truncateTitle,
+};

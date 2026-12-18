@@ -35,8 +35,7 @@ function createIconButton(icon: AppIcons, tooltip?: string): HTMLButtonElement {
 
 function createInfoSpan(textContent: string, className?: string): HTMLSpanElement {
   const span = document.createElement("span");
-  span.className = `info-span ${className}`;
-  span.textContent = textContent;
+  Object.assign(span, { className: `info-span ${className}`, textContent });
   return span;
 }
 

@@ -2,11 +2,12 @@ import { appEvents } from "@/api/event-emitter";
 import {
   computeDisplayNotes,
   getAllCommands,
+  selectActive,
   setDisplay,
 } from "@/components/quick-switch/quick-switch-actions";
 import { handleListKeydown } from "@/components/quick-switch/quick-switch-navigation";
 import { filterTitles } from "@/components/quick-switch/quick-switch-search";
-import { selectActive, setShortcuts } from "@/components/quick-switch/quick-switch-ui";
+import { setShortcuts } from "@/components/quick-switch/quick-switch-ui";
 import { waitForFlush } from "@/notes/note-actions";
 import { DEBOUNCE_MS } from "@/utils/constants";
 import {

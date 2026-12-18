@@ -9,22 +9,25 @@ import {
   type Link,
   type NoteListItem,
   type NoteRow,
+  type TaskRow,
   type UpdateTransaction,
 } from "@shared/schemas/note-schema";
 import type { DatabaseSync, StatementSync } from "node:sqlite";
 
 type UpdateTransactionLogicArgs = {
-  noteParams: Omit<UpdateTransaction, "tags" | "links" | "images">;
-  safeTags: string[];
-  safeLinks: string[];
-  safeImages: string[];
+  noteParams: Omit<UpdateTransaction, "tags" | "links" | "images" | "tasks">;
+  tags: string[];
+  links: string[];
+  images: string[];
+  tasks: TaskRow[];
 };
 
 type CreateTransactionLogicArgs = {
-  noteParams: Omit<CreateTransaction, "tags" | "links" | "images">;
-  safeTags: string[];
-  safeLinks: string[];
-  safeImages: string[];
+  noteParams: Omit<CreateTransaction, "tags" | "links" | "images" | "tasks">;
+  tags: string[];
+  links: string[];
+  images: string[];
+  tasks: TaskRow[];
 };
 
 class Transactions {
@@ -39,6 +42,8 @@ class Transactions {
   private deleteManyNotesStmt!: StatementSync;
   private insertManyImagesStmt!: StatementSync;
   private deleteImagesStmt!: StatementSync;
+  private insertManyTasksStmt!: StatementSync;
+  private deleteTasksStmt!: StatementSync;
   constructor(dbConnection: DatabaseSync) {
     this.db = dbConnection;
   }
@@ -98,6 +103,19 @@ class Transactions {
       SELECT $note_id, j.value
       FROM json_each($image_hash) j
       `);
+    this.insertManyTasksStmt = this.db.prepare(`
+      INSERT INTO note_tasks (note_id, task_id, task_checked, task_text)
+      SELECT
+        $note_id,
+        json_extract(j.value, '$.task_id'),
+        json_extract(j.value, '$.task_checked'),
+        json_extract(j.value, '$.task_text')
+      FROM json_each($tasks) j
+      `);
+    this.deleteTasksStmt = this.db.prepare(`
+      DELETE FROM note_tasks
+      WHERE note_id = $note_id
+      `);
   }
 
   private savepointCounter = 0;
@@ -143,34 +161,37 @@ class Transactions {
   private runCreateManyLogic(paramsArr: CreateTransaction[]) {
     const results = [];
     for (const params of paramsArr) {
-      const { tags, links, images, ...noteParams } = params;
-      const safeTags = tags ?? [];
-      const safeLinks = links ?? [];
-      const safeImages = images ?? [];
+      const { tags, links, images, tasks, ...noteParams } = params;
       const result = this.createNoteStmt.get(noteParams) as
         Omit<NoteRow, "content" | "plain_text"> | undefined;
       if (!result) {
         throw new AppBackendError(AppErrorCode.DBError);
       }
-      if (safeImages.length > 0) {
+      if (tasks.length > 0) {
+        this.insertManyTasksStmt.run({
+          $note_id: result.id,
+          $tasks: JSON.stringify(tasks),
+        });
+      }
+      if (images.length > 0) {
         this.insertManyImagesStmt.run({
           $note_id: result.id,
-          $image_hash: JSON.stringify(safeImages),
+          $image_hash: JSON.stringify(images),
         });
       }
-      if (safeLinks.length > 0) {
+      if (links.length > 0) {
         this.insertManyLinksStmt.run({
           $source_id: result.id,
-          $links: JSON.stringify(safeLinks),
+          $links: JSON.stringify(links),
         });
       }
-      if (safeTags.length > 0) {
+      if (tags.length > 0) {
         this.insertManyTagsStmt.run({
           $note_id: result.id,
-          $tags: JSON.stringify(safeTags),
+          $tags: JSON.stringify(tags),
         });
       }
-      results.push({ row: result, safeTags, safeLinks, safeImages });
+      results.push({ row: result, tags, links, images, tasks });
     }
     return results;
   }
@@ -183,70 +204,73 @@ class Transactions {
     const results: NoteListItem[] = [];
     for (const result of dbResults) {
       const links: Link[] = [];
-      for (const linkId of result.safeLinks) {
+      for (const linkId of result.links) {
         if (linkId === result.row.id) continue;
         links.push({ id: linkId, dir: "out" });
       }
       const validatedItem = validation(NoteListItemFromDB, {
         ...result.row,
         pinned: DbBoolCodec.decode(result.row.pinned),
-        images: result.safeImages,
-        tags: result.safeTags,
+        images: result.images,
+        tags: result.tags,
         links: links,
+        tasks: result.tasks.map((t) => ({
+          ...t,
+          task_checked: DbBoolCodec.decode(t.task_checked),
+        })),
       });
       results.push(validatedItem);
     }
     return results;
   }
 
-  private runCreateLogic({
-    noteParams,
-    safeImages,
-    safeLinks,
-    safeTags,
-  }: CreateTransactionLogicArgs) {
+  private runCreateLogic({ noteParams, tags, links, images, tasks }: CreateTransactionLogicArgs) {
     const result = this.createNoteStmt.get(noteParams) as
       Omit<NoteRow, "content" | "plain_text"> | undefined;
     if (!result) {
       throw new AppBackendError(AppErrorCode.DBError);
     }
-    if (safeImages.length > 0) {
+    if (tasks.length > 0) {
+      this.insertManyTasksStmt.run({
+        $note_id: result.id,
+        $tasks: JSON.stringify(tasks),
+      });
+    }
+    if (images.length > 0) {
       this.insertManyImagesStmt.run({
         $note_id: result.id,
-        $image_hash: JSON.stringify(safeImages),
+        $image_hash: JSON.stringify(images),
       });
     }
-    if (safeLinks.length > 0) {
+    if (links.length > 0) {
       this.insertManyLinksStmt.run({
         $source_id: result.id,
-        $links: JSON.stringify(safeLinks),
+        $links: JSON.stringify(links),
       });
     }
-    if (safeTags.length > 0) {
+    if (tags.length > 0) {
       this.insertManyTagsStmt.run({
         $note_id: result.id,
-        $tags: JSON.stringify(safeTags),
+        $tags: JSON.stringify(tags),
       });
     }
     return result;
   }
 
   public safeCreate(params: CreateTransaction): NoteListItem {
-    const { tags, links, images, ...noteParams } = params;
-    const safeTags = tags ?? [];
-    const safeLinks = links ?? [];
-    const safeImages = images ?? [];
+    const { tags, links, images, tasks, ...noteParams } = params;
     const result = this.transaction(() =>
-      this.runCreateLogic({ noteParams, safeTags, safeLinks, safeImages }),
+      this.runCreateLogic({ noteParams, tags, links, images, tasks }),
     );
     const allLinks = db.getLinksById(result.id) ?? [];
     const validLinks = allLinks.filter((l) => l.id !== params.id);
     return validation(NoteListItemFromDB, {
       ...result,
       pinned: DbBoolCodec.decode(result.pinned),
-      tags: safeTags,
+      tags: tags,
       links: validLinks,
-      images: safeImages,
+      images: images,
+      tasks: tasks.map((t) => ({ ...t, task_checked: DbBoolCodec.decode(t.task_checked) })),
     });
   }
 
@@ -259,12 +283,7 @@ class Transactions {
     return this.transaction(() => this.runDeleteLogic(id));
   }
 
-  private runUpdateLogic({
-    noteParams,
-    safeImages,
-    safeLinks,
-    safeTags,
-  }: UpdateTransactionLogicArgs) {
+  private runUpdateLogic({ noteParams, tags, links, images, tasks }: UpdateTransactionLogicArgs) {
     const result = this.updateNoteStmt.get(noteParams) as
       Omit<NoteRow, "content" | "plain_text"> | undefined;
     if (!result) {
@@ -272,23 +291,30 @@ class Transactions {
     }
     this.deleteLinksStmt.run({ $source_id: result.id });
     this.deleteTagsStmt.run({ $note_id: result.id });
-    if (safeLinks.length > 0) {
+    this.deleteTasksStmt.run({ $note_id: result.id });
+    if (links.length > 0) {
       this.insertManyLinksStmt.run({
         $source_id: result.id,
-        $links: JSON.stringify(safeLinks ?? []),
+        $links: JSON.stringify(links ?? []),
       });
     }
-    if (safeTags.length > 0) {
+    if (tags.length > 0) {
       this.insertManyTagsStmt.run({
         $note_id: result.id,
-        $tags: JSON.stringify(safeTags ?? []),
+        $tags: JSON.stringify(tags ?? []),
       });
     }
-    const images = db.getUsedImages(noteParams.id);
-    if (images.length === 0 && safeImages.length === 0) return { result, diff: new Set() };
-    const seen = new Set<string>(images);
+    if (tasks.length > 0) {
+      this.insertManyTasksStmt.run({
+        $note_id: result.id,
+        $tasks: JSON.stringify(tasks),
+      });
+    }
+    const usedImages = db.getUsedImages(noteParams.id);
+    if (usedImages.length === 0 && images.length === 0) return { result, diff: new Set() };
+    const seen = new Set<string>(usedImages);
     const hashes = [];
-    for (const image of safeImages) {
+    for (const image of images) {
       if (!seen.has(image)) hashes.push(image);
     }
     if (hashes.length > 0) {
@@ -297,7 +323,7 @@ class Transactions {
         $image_hash: JSON.stringify(hashes),
       });
     }
-    const diff = seen.difference(new Set<string>(safeImages));
+    const diff = seen.difference(new Set<string>(images));
     if (diff.size > 0) {
       this.deleteImagesStmt.run({
         $note_id: noteParams.id,
@@ -311,12 +337,9 @@ class Transactions {
     result: NoteListItem;
     imageDiff: string[];
   } {
-    const { tags, links, images, ...noteParams } = params;
-    const safeTags = tags ?? [];
-    const safeLinks = links ?? [];
-    const safeImages = images ?? [];
+    const { tags, links, images, tasks, ...noteParams } = params;
     const { result, diff } = this.transaction(() =>
-      this.runUpdateLogic({ noteParams, safeTags, safeLinks, safeImages }),
+      this.runUpdateLogic({ noteParams, tags, links, images, tasks }),
     );
     const allLinks = db.getLinksById(result.id) ?? [];
     const validLinks = allLinks.filter((l) => l.id !== result.id);
@@ -325,9 +348,13 @@ class Transactions {
       result: validation(NoteListItemFromDB, {
         ...result,
         pinned: DbBoolCodec.decode(result.pinned),
-        tags: safeTags,
+        tags: tags,
         links: validLinks,
-        images: safeImages,
+        images: images,
+        tasks: tasks.map((t) => ({
+          ...t,
+          task_checked: DbBoolCodec.decode(t.task_checked),
+        })),
       }),
       imageDiff: validHashes,
     };

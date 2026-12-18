@@ -41,6 +41,7 @@ import { Highlight } from "@shared/extensions/highlight";
 import { LinkWithTitle } from "@shared/extensions/link";
 import { lowlight } from "@shared/extensions/lowlight";
 import { Subscript, Superscript } from "@shared/extensions/subscript-superscript";
+import { CustomTaskItem } from "@shared/extensions/task-list";
 import { CustomUnderline } from "@shared/extensions/underline";
 import { isNoteID, type Id, type Note } from "@shared/schemas/note-schema";
 import type { AppSettings } from "@shared/schemas/store-schema";
@@ -144,10 +145,9 @@ function getNoteEditorExtensions() {
       orderedList: false,
       listItem: false,
       listKeymap: false,
-      taskItem: {
-        nested: false,
-      },
+      taskItem: false,
     }),
+    CustomTaskItem.configure({ nested: false }),
     LinkWithTitle.configure({
       openOnClick: false,
       defaultProtocol: "https",

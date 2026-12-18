@@ -54,6 +54,26 @@ const LinkSchema = z.object({
 
 const LinksSchema = z.array(LinkSchema).default([]);
 
+const TaskItemSchema = z.object({
+  task_id: z.string().refine((v) => v.length === 36),
+  task_checked: BoolSchema,
+  task_text: PlainTextSchema,
+});
+
+const TaskWithNoteSchema = TaskItemSchema.extend({
+  note_id: IdSchema,
+  note_title: TitleSchema,
+});
+
+const DbTaskItemSchema = TaskItemSchema.extend({
+  task_checked: BoolDbSchema,
+});
+
+const TaskWithNoteRowSchema = DbTaskItemSchema.extend({
+  note_id: IdSchema,
+  note_title: TitleSchema,
+});
+
 const RelatedNotesSchema = z.object({ id: IdSchema, title: TitleSchema });
 
 // Full Note Table
@@ -75,6 +95,7 @@ const NoteSchema = NoteTableSchema.extend({
   images: DbImageSchema,
   links: LinksSchema,
   pinned: BoolSchema,
+  tasks: z.array(TaskItemSchema),
 });
 
 const NoteListItemFromDB = NoteSchema.omit({
@@ -86,6 +107,7 @@ const NoteToDBSchema = NoteTableSchema.extend({
   images: DbImageSchema,
   links: LinkPayloadSchema,
   tags: TagsSchema,
+  tasks: z.array(DbTaskItemSchema),
 });
 
 const CreateNotePayloadSchema = NoteSchema.omit({
@@ -113,12 +135,17 @@ const UpdateTransactionSchema = NoteToDBSchema.omit({
 
 const DbUpdateSchema = UpdateNotePayloadSchema.omit({
   content: true,
-}).extend({ content: z.string() });
+  tasks: true,
+}).extend({ content: z.string(), tasks: z.array(DbTaskItemSchema) });
 
 const DbCreateSchema = CreateNotePayloadSchema.omit({
   content: true,
   pinned: true,
-}).extend({ content: z.string(), pinned: BoolDbSchema });
+}).extend({
+  content: z.string(),
+  pinned: BoolDbSchema,
+  tasks: z.array(DbTaskItemSchema),
+});
 
 const TitleAndIdSchema = NoteSchema.pick({
   id: true,
@@ -156,6 +183,9 @@ type NoteListItem = z.infer<typeof NoteListItemFromDB>;
 type NoteRow = z.infer<typeof NoteTableSchema>;
 type TagRow = z.infer<typeof TagRowSchema>;
 type LinkRow = z.infer<typeof LinkRowSchema>;
+type TaskWithNote = z.infer<typeof TaskWithNoteSchema>;
+type TaskRow = z.infer<typeof DbTaskItemSchema>;
+type Task = z.infer<typeof TaskItemSchema>;
 type Tag = z.infer<typeof TagSchema>;
 type Link = z.infer<typeof LinkSchema>;
 type CreateTransaction = z.infer<typeof CreateTransactionSchema>;
@@ -167,6 +197,7 @@ type Id = z.infer<typeof IdSchema>;
 type RelatedNotes = z.infer<typeof RelatedNotesSchema>;
 type ImageRow = z.infer<typeof ImageRowSchema>;
 type TitleAndId = z.infer<typeof TitleAndIdSchema>;
+type TaskWithNoteRow = z.infer<typeof TaskWithNoteRowSchema>;
 
 export {
   BoolDbSchema,
@@ -192,6 +223,7 @@ export {
   SearchResultSchema,
   TagSchema,
   TagsSchema,
+  TaskWithNoteRowSchema,
   TitleAndIdSchema,
   TitleSchema,
   UpdateNotePayloadSchema,
@@ -213,6 +245,10 @@ export {
   type SearchResult,
   type Tag,
   type TagRow,
+  type Task,
+  type TaskRow,
+  type TaskWithNote,
+  type TaskWithNoteRow,
   type TitleAndId,
   type UpdateNotePayload,
   type UpdateTransaction,

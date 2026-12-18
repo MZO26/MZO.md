@@ -24,6 +24,7 @@ import { useCore } from "@/utils/registry";
 import { isFocusActive } from "@/utils/shortcuts";
 import { showToast } from "@/utils/toast";
 import type { ExportFormat } from "@/utils/types";
+import { AppErrorCode } from "@shared/errors";
 import type { Id } from "@shared/schemas/note-schema";
 import type {
   AppSettings,
@@ -208,10 +209,8 @@ async function backupFiles(format: ExportFormat) {
   if (exportResult.data.length === 0) return;
   const result = await exportManyNotes(exportContent.data);
   if (!result.success) {
-    rendererLogger.appError(
-      "[backupFiles -> exportManyNotes]: Export failed or Operation got cancelled:",
-      result.error,
-    );
+    if (result.error === AppErrorCode.CancelledOperation) return;
+    rendererLogger.appError("[backupFiles -> exportManyNotes]: Export failed: ", result.error);
     return;
   }
   showToast(`Exported ${result.data.length} files to .${format}`);

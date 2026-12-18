@@ -1,21 +1,13 @@
-import { checkBeforeInsert, isSystemTag } from "@/components/editor/editor-actions";
-import { editorCommands } from "@/components/editor/editor-commands";
-import { truncateTitle } from "@/components/editor/editor-generators";
 import type { QuickSwitchState } from "@/components/quick-switch/quick-switch-init";
 import { scrollItemIntoView } from "@/components/quick-switch/quick-switch-navigation";
-import { applyView, restoreSidebarScope } from "@/components/sidebar/sidebar-views";
-import { findImagePosByHash } from "@/extensions/overrides/image/image";
-import { handleCreateNote, handleSelectNote } from "@/notes/note-actions";
 import { EXPORT_KEYS } from "@/settings/setting-actions";
-import { settingsCommands } from "@/settings/settings-commands";
-import { NOTE_SECTION, SYSTEM_TAG_BY_LABEL } from "@/utils/constants";
-import { useCore, useDialog } from "@/utils/registry";
+import { CHECKMARK, NOTE_SECTION } from "@/utils/constants";
+import { useDialog } from "@/utils/registry";
 import { IS_MAC, KEY_LABELS } from "@/utils/shortcuts";
-import { showToast } from "@/utils/toast";
-import type { QuickSwitchDisplayBadge, Sections, ShortcutToken } from "@/utils/types";
-import { createGlobalSpinner, createInfoSpan, createTooltipContent } from "@/utils/ui";
+import type { QuickSwitchDisplayBadge, Sections, ShortcutToken, TaskSummary } from "@/utils/types";
+import { createInfoSpan, createTooltipContent } from "@/utils/ui";
 import type { Id } from "@shared/schemas/note-schema";
-import { settingsStore, stateStore } from "@shared/state";
+import { stateStore } from "@shared/state";
 
 const QS_SECTION_LABEL_FORMATTER: Record<Sections, (n: number) => string> = {
   recent: (n) => `Recent (${n})`,
@@ -69,6 +61,27 @@ function createSectionHeader(section: Sections, qsState: Readonly<QuickSwitchSta
   return header;
 }
 
+function createTaskBadge(tasks: Readonly<TaskSummary>) {
+  const { completed, total, openTitles } = tasks;
+  const allDone = completed === total;
+  const label = allDone ? `${completed}/${total}\u2002${CHECKMARK}` : `${completed}/${total}`;
+  const className = allDone
+    ? "quick-switch-command-badge quick-switch-task-badge--done"
+    : "quick-switch-command-badge";
+  const badge = createInfoSpan(label, className);
+  const header = `${completed} of ${total} tasks completed`;
+  if (openTitles.length > 0) {
+    const preview = openTitles.slice(0, 5).map((t) => `• ${t}`);
+    if (openTitles.length > 5) {
+      preview.push(`… and ${openTitles.length - 5} more`);
+    }
+    badge.title = `${header}\n\nOpen:\n${preview.join("\n")}`;
+  } else {
+    badge.title = header;
+  }
+  return badge;
+}
+
 function createOptionEl(
   item: Readonly<QuickSwitchDisplayBadge>,
   index: number,
@@ -105,10 +118,13 @@ function createOptionEl(
     element.appendChild(thumb);
   }
   if (item.section === "tag") {
-    const label = isActive ? ` ${item.count} ✓ ` : String(item.count);
+    const label = isActive ? `${item.count}\u2002${CHECKMARK}` : String(item.count);
     element.appendChild(createInfoSpan(label, "quick-switch-command-badge"));
+  } else if ("tasks" in item && item.tasks) {
+    const badge = createTaskBadge(item.tasks);
+    element.appendChild(badge);
   } else if (isActive) {
-    element.appendChild(createInfoSpan(" ✓ ", "quick-switch-command-badge"));
+    element.appendChild(createInfoSpan(` ${CHECKMARK} `, "quick-switch-command-badge"));
   }
   element.toggleAttribute(
     "disabled",
@@ -117,137 +133,6 @@ function createOptionEl(
       !activeId,
   );
   return element;
-}
-
-async function selectActive(
-  qsState: Readonly<QuickSwitchState>,
-  event?: KeyboardEvent | MouseEvent,
-) {
-  const { switchDialog } = useDialog("switchDialog");
-  const selected = qsState.currentDisplayNotes[qsState.activeIndex];
-  if (!selected) return;
-  switchDialog.close();
-  const section = selected.section;
-  switch (section) {
-    case "command": {
-      const { editor } = useCore("editor");
-      if (!stateStore.get("activeId")) return;
-      void editorCommands[selected.commandKey]?.run(editor);
-      return;
-    }
-    case "setting": {
-      void settingsCommands[selected.commandKey]?.run();
-      return;
-    }
-    case "images": {
-      const { editor } = useCore("editor");
-      const pos = findImagePosByHash(editor, selected.hash);
-      if (pos !== null) {
-        editor.chain().focus().setNodeSelection(pos).scrollIntoView().run();
-      }
-      return;
-    }
-    case "tag": {
-      const activeTag = settingsStore.get("active_tag");
-      const systemTag = Object.hasOwn(SYSTEM_TAG_BY_LABEL, selected.title)
-        ? SYSTEM_TAG_BY_LABEL[selected.title]
-        : undefined;
-      const clickedTag = systemTag ?? selected.title.replace(/^#/, "");
-      const isSystem = isSystemTag(clickedTag);
-      const isNew = selected.count === 0 && !isSystem;
-      if ((isNew || event?.shiftKey) && !isSystem) {
-        const { editor } = useCore("editor");
-        if (!checkBeforeInsert(editor)) {
-          showToast("Tags aren't allowed inside code", { type: "info" });
-          return;
-        }
-        const normalized = selected.title.replace(/[#\s]+/g, "").toLowerCase();
-        if (!normalized) return;
-        if (normalized.startsWith("_")) {
-          showToast('Tags starting with "_" are reserved', { type: "info" });
-          return;
-        }
-        const pos = editor.state.selection.to;
-        editor.chain().focus().insertNoteTag({ from: pos, to: pos, id: normalized }).run();
-        return;
-      }
-      await applyView(activeTag === clickedTag ? null : clickedTag);
-      return;
-    }
-    case "wikilink": {
-      const { editor } = useCore("editor");
-      if (!checkBeforeInsert(editor)) {
-        showToast("Links aren't allowed inside code", { type: "info" });
-        return;
-      }
-      const normalizedTitle = selected.title.replace(/[\[\]]/g, "").trim();
-      if (!normalizedTitle) return;
-      const pos = editor.state.selection.to;
-      editor
-        .chain()
-        .focus()
-        .insertWikiLink({
-          from: pos,
-          to: pos,
-          id: selected.id,
-          title: normalizedTitle,
-        })
-        .run();
-      return;
-    }
-    case "create": {
-      const rawTitle = selected.title.trim();
-      if (!rawTitle) return;
-      const { editor } = useCore("editor");
-      await handleCreateNote({
-        activeTitle: truncateTitle(rawTitle),
-        shouldNavigate: true,
-      });
-      editor.commands.focus();
-      await restoreSidebarScope();
-      return;
-    }
-    case "search":
-    case "recent":
-    case "backlink":
-    case "outgoing":
-    case "related": {
-      if (event?.shiftKey) {
-        const { switchListSearchInput } = useDialog("switchListSearchInput");
-        const { editor } = useCore("editor");
-        const rawTitle = switchListSearchInput.value.trim();
-        if (!rawTitle) return;
-        await handleCreateNote({
-          activeTitle: truncateTitle(rawTitle),
-          shouldNavigate: true,
-        });
-        editor.commands.focus();
-        await restoreSidebarScope();
-        return;
-      }
-      if (stateStore.get("activeId") === selected.id) return;
-      const loading = createGlobalSpinner();
-      await loading.wrap(() => handleSelectNote(selected.id));
-      await restoreSidebarScope();
-      return;
-    }
-    case "fulltext": {
-      const { switchListSearchInput } = useDialog("switchListSearchInput");
-      const normalized = switchListSearchInput.value.trim() ?? "";
-      const loading = createGlobalSpinner();
-      await loading.wrap(() =>
-        handleSelectNote(selected.id, {
-          snippet: selected.snippet,
-          query: normalized,
-        }),
-      );
-      await restoreSidebarScope();
-      return;
-    }
-    default:
-      section satisfies never;
-      return "";
-  }
 }
 
 function updateSelection(qsState: Readonly<QuickSwitchState>) {
@@ -287,4 +172,4 @@ function setShortcuts(root: ParentNode = document) {
   }
 }
 
-export { renderTitleList, selectActive, setShortcuts, updateSelection };
+export { renderTitleList, setShortcuts, updateSelection };

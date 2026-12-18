@@ -6,15 +6,18 @@ import { LinkWithTitle } from "@shared/extensions/link";
 import { lowlight } from "@shared/extensions/lowlight";
 import { Subscript, Superscript } from "@shared/extensions/subscript-superscript";
 import { NoteTag } from "@shared/extensions/tag";
+import { CustomTaskItem } from "@shared/extensions/task-list";
 import { CustomUnderline } from "@shared/extensions/underline";
 import { WikiLink } from "@shared/extensions/wikilinks";
 import { DateSchema } from "@shared/schemas/note-schema";
 import { UNTITLED } from "@shared/shared-constants";
+import { getSchema } from "@tiptap/core";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import Image from "@tiptap/extension-image";
 import { ListKit } from "@tiptap/extension-list";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { Markdown, MarkdownManager } from "@tiptap/markdown";
+import { type Schema } from "@tiptap/pm/model";
 import StarterKit from "@tiptap/starter-kit";
 import z from "zod";
 
@@ -116,16 +119,22 @@ interface RequestState {
   editorExtensions: ReturnType<typeof getRequestExtensions> | undefined;
   markdownManager: MarkdownManager | undefined;
   domParser: DOMParser | undefined;
+  schema: Schema | null;
 }
 
 const EditorRequestState: RequestState = {
   editorExtensions: undefined,
   markdownManager: undefined,
   domParser: undefined,
+  schema: null,
 };
 
 function getCachedEditorExtensions() {
   return (EditorRequestState.editorExtensions ??= getRequestExtensions());
+}
+
+function getCachedSchema() {
+  return (EditorRequestState.schema ??= getSchema(getCachedEditorExtensions()));
 }
 
 function getMarkdownManager() {
@@ -189,10 +198,9 @@ function getRequestExtensions() {
       orderedList: false,
       listItem: false,
       listKeymap: false,
-      taskItem: {
-        nested: false,
-      },
+      taskItem: false,
     }),
+    CustomTaskItem.configure({ nested: false }),
     LinkWithTitle.configure({
       openOnClick: false,
       defaultProtocol: "https",
@@ -236,6 +244,7 @@ export {
   FileNameSchema,
   FilePathRequestSchema,
   getCachedEditorExtensions,
+  getCachedSchema,
   getMarkdownManager,
   ImportRequestSchema,
   type ExportManyRequest,

@@ -17,6 +17,7 @@ import {
   RelatedNotesSchema,
   TagSchema,
   TagsSchema,
+  TaskWithNoteRowSchema,
   TitleAndIdSchema,
   type BoolDb,
   type DbCreateArgs,
@@ -31,6 +32,8 @@ import {
   type RelatedNotes,
   type Tag,
   type TagRow,
+  type TaskWithNote,
+  type TaskWithNoteRow,
 } from "@shared/schemas/note-schema";
 import {
   DbWindowBoundsCodec,
@@ -71,6 +74,9 @@ class AppDB {
   private getTagSuggestionStmt!: StatementSync;
   private getNotesWithImagesStmt!: StatementSync;
   private checkForNotesStmt!: StatementSync;
+  private getAllTasksStmt!: StatementSync;
+  private getManyTasksStmt!: StatementSync;
+  private getTasksByIdStmt!: StatementSync;
   constructor() {
     this.dbPath = path.join(app.getPath("userData"), "app.db");
   }
@@ -257,6 +263,35 @@ class AppDB {
       FROM notes
       WHERE id in (SELECT value FROM json_each($ids))
       `);
+    this.getAllTasksStmt = db.prepare(`
+      SELECT t.note_id, t.task_id, t.task_checked,
+      t.task_text, n.title AS note_title
+      FROM note_tasks t
+      JOIN notes n ON n.id = t.note_id
+      ORDER BY
+        t.task_checked ASC,
+        n.updated_at DESC
+    `);
+    this.getManyTasksStmt = db.prepare(`
+      SELECT t.note_id, t.task_id, t.task_checked, 
+      t.task_text, n.title AS note_title
+      FROM note_tasks t
+      JOIN notes n ON n.id = t.note_id
+      WHERE id in (SELECT value FROM json_each($ids))
+      ORDER BY
+        t.task_checked ASC,
+        n.updated_at DESC
+      `);
+    this.getTasksByIdStmt = db.prepare(`
+      SELECT t.note_id, t.task_id, t.task_checked, 
+      t.task_text, n.title AS note_title
+      FROM note_tasks t
+      JOIN notes n ON n.id = t.note_id
+      WHERE n.id = $id
+      ORDER BY
+        t.task_checked ASC,
+        n.updated_at DESC
+      `);
     this.updateStoreStmt = db.prepare(`
       UPDATE store SET
       "theme" = $theme,
@@ -318,6 +353,16 @@ class AppDB {
         UNIQUE(note_id, image_hash)
         );
       `);
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS note_tasks (
+        note_id TEXT NOT NULL,
+        task_id TEXT NOT NULL,
+        task_checked INTEGER NOT NULL DEFAULT 0,
+        task_text TEXT NOT NULL,
+        UNIQUE (note_id, task_id),
+        FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE
+      );
+      `);
 
     db.exec(`
     CREATE TABLE IF NOT EXISTS store (
@@ -344,6 +389,8 @@ class AppDB {
     CREATE INDEX IF NOT EXISTS idx_note_links_target_id ON note_links(target_id, source_id);
     CREATE INDEX IF NOT EXISTS idx_note_created_at ON notes(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_note_images_hash ON note_images(image_hash, note_id);
+    CREATE INDEX IF NOT EXISTS idx_note_tasks_task_id ON 
+    note_tasks(task_id, note_id);
     `);
   }
 
@@ -356,6 +403,30 @@ class AppDB {
       tagMap.set(note_id, existingTags);
     }
     return tagMap;
+  }
+
+  private getTaskMapAll(): Map<Id, TaskWithNote[]> {
+    const allTasks = this.getAllTasks();
+    const taskMap = Map.groupBy(
+      allTasks.map((t) => ({
+        ...t,
+        task_checked: DbBoolCodec.decode(t.task_checked),
+      })),
+      (t) => t.note_id,
+    );
+    return taskMap;
+  }
+
+  private getTaskMapMany(ids: Id[]) {
+    const allTasks = this.getManyTasksStmt.all({ $ids: JSON.stringify(ids) }) as TaskWithNoteRow[];
+    const taskMap = Map.groupBy(
+      allTasks.map((t) => ({
+        ...t,
+        task_checked: DbBoolCodec.decode(t.task_checked),
+      })),
+      (t) => t.note_id,
+    );
+    return taskMap;
   }
 
   private getTagMapMany(ids: Id[]): Map<Id, Tag[]> {
@@ -500,6 +571,7 @@ class AppDB {
   public getAll() {
     const tagMap = this.getTagMapAll() ?? new Map();
     const linkMap = this.getLinkMapAll() ?? new Map();
+    const taskMap = this.getTaskMapAll() ?? new Map();
     const results: NoteListItem[] = [];
     for (const row of this.getAllNotesStmt.iterate() as IterableIterator<NoteRow>) {
       const validatedNote = validation(NoteListItemFromDB, {
@@ -507,6 +579,7 @@ class AppDB {
         pinned: DbBoolCodec.decode(row.pinned),
         tags: tagMap.get(row.id) ?? [],
         links: linkMap.get(row.id) ?? [],
+        tasks: taskMap.get(row.id) ?? [],
       });
       results.push(validatedNote);
     }
@@ -517,6 +590,7 @@ class AppDB {
     const results: Note[] = [];
     const tagMap = this.getTagMapAll() ?? new Map();
     const linkMap = this.getLinkMapAll() ?? new Map();
+    const taskMap = this.getTaskMapAll() ?? new Map();
     for (const row of this.getAllBackupStmt.iterate() as IterableIterator<NoteRow>) {
       const validatedNote = validation(NoteSchema, {
         ...row,
@@ -524,6 +598,7 @@ class AppDB {
         pinned: DbBoolCodec.decode(row.pinned),
         tags: tagMap.get(row.id) ?? [],
         links: linkMap.get(row.id) ?? [],
+        tasks: taskMap.get(row.id) ?? [],
       });
       results.push(validatedNote);
     }
@@ -541,6 +616,7 @@ class AppDB {
       pinned: DbBoolCodec.decode(row.pinned),
       tags: this.getTagsById(id) ?? [],
       links: this.getLinksById(id) ?? [],
+      tasks: this.getTasksById(id) ?? [],
     });
   }
 
@@ -551,6 +627,7 @@ class AppDB {
     if (!rows) throw new AppBackendError(AppErrorCode.DBError);
     const tagMap = this.getTagMapMany(ids) ?? [];
     const linkMap = this.getLinkMapMany(ids) ?? [];
+    const taskMap = this.getTaskMapMany(ids) ?? [];
     return rows.map((row) => {
       return validation(NoteSchema, {
         ...row,
@@ -558,6 +635,7 @@ class AppDB {
         pinned: DbBoolCodec.decode(row.pinned),
         tags: tagMap.get(row.id) ?? [],
         links: linkMap.get(row.id) ?? [],
+        tasks: taskMap.get(row.id) ?? [],
       });
     });
   }
@@ -596,6 +674,22 @@ class AppDB {
   public getLinksById(id: Id) {
     const rows = this.getLinksByIdStmt.all({ $id: id }) as Link[];
     return validation(LinksSchema, rows);
+  }
+
+  public getTasksById(id: Id) {
+    const rows = this.getTasksByIdStmt.all({ $id: id }) as TaskWithNoteRow[];
+    return rows.map((t) => {
+      const validated = validation(TaskWithNoteRowSchema, t);
+      return {
+        ...validated,
+        task_checked: DbBoolCodec.decode(validated.task_checked),
+      };
+    });
+  }
+
+  public getAllTasks() {
+    const rows = this.getAllTasksStmt.all() as TaskWithNoteRow[];
+    return rows.map((r) => validation(TaskWithNoteRowSchema, r));
   }
 
   public getRelatedNotes(id: Id) {

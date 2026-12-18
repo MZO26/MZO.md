@@ -107,6 +107,10 @@ function registerNoteIpc() {
         ...validatedData,
         pinned: DbBoolCodec.encode(validatedData.pinned),
         content: DbContentCodec.encode(validatedData.content),
+        tasks: validatedData.tasks.map((t) => ({
+          ...t,
+          task_checked: DbBoolCodec.encode(t.task_checked),
+        })),
       };
       return db.create(noteData);
     }),
@@ -123,6 +127,7 @@ function registerNoteIpc() {
         ...data,
         pinned: DbBoolCodec.encode(data.pinned),
         content: DbContentCodec.encode(data.content),
+        tasks: data.tasks.map((t) => ({ ...t, task_checked: DbBoolCodec.encode(t.task_checked) })),
       }));
       return db.createMany(noteData);
     }),
@@ -145,6 +150,10 @@ function registerNoteIpc() {
       const noteData = {
         ...validatedData,
         content: DbContentCodec.encode(validatedData.content),
+        tasks: validatedData.tasks.map((t) => ({
+          ...t,
+          task_checked: DbBoolCodec.encode(t.task_checked),
+        })),
       };
       const { result, imageDiff } = db.update(noteData);
       if (imageDiff.length > 0) {
@@ -306,6 +315,17 @@ function registerNoteIpc() {
         throw new AppBackendError(AppErrorCode.RateLimitError);
       const validatedData = validation(IdSchema, id);
       return db.togglePin(validatedData);
+    }),
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.NOTE_GET_ALL_TASKS,
+    withErrorHandling((e) => {
+      validateSender(e);
+      if (!checkRateLimit(IPC_CHANNELS.NOTE_GET_ALL_TASKS, LIMITS.READ_HEAVY))
+        throw new AppBackendError(AppErrorCode.RateLimitError);
+      const allTasks = db.getAllTasks();
+      return allTasks.map((t) => ({ ...t, task_checked: DbBoolCodec.decode(t.task_checked) }));
     }),
   );
 

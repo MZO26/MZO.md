@@ -10,15 +10,17 @@ import type { QuickSwitchState } from "@/components/quick-switch/quick-switch-in
 import { sanitizeSnippets } from "@/components/sidebar/sidebar-ui";
 import { rendererLogger, withLatestGuard } from "@/utils/helpers";
 import { useCore } from "@/utils/registry";
-import type {
-  MappedMatches,
-  QuickSwitchDisplayBadge,
-  QuickSwitchFullTextItem,
-} from "@/utils/types";
+import type { MappedMatches, QuickSwitchFullTextItem } from "@/utils/types";
 import { isNoteID, type Id, type SearchQuery } from "@shared/schemas/note-schema";
 import { MAX_SEARCH_LENGTH, MIN_SEARCH_LENGTH } from "@shared/shared-constants";
 import { noteStore, stateStore } from "@shared/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
+
+type PrefixHandlerArgs = {
+  nextQuery: string;
+  isStale: () => boolean;
+  qsState: Readonly<QuickSwitchState>;
+};
 
 const WORD_BOUNDARY = /[\s\-_/:.|()[\]{}]/;
 
@@ -84,42 +86,10 @@ const filterTitles = withLatestGuard(
     }
     if (nextQuery === qsState.lastQuery) return;
     qsState.lastQuery = nextQuery;
-    if (nextQuery.startsWith("#")) {
-      const matchedTags = await getAllTags(nextQuery);
-      setDisplay(matchedTags, qsState);
-      return;
-    }
-    if (nextQuery.startsWith("[[")) {
-      const linkQuery = nextQuery
-        .slice(2)
-        .replace(/[\[\]]/g, "")
-        .trim();
-      const rawNotes = linkQuery
-        ? computeTitleFilterResults(linkQuery)
-        : await computeDisplayNotes();
-      if (isStale()) return;
-      const notesToLink = rawNotes.flatMap((n) =>
-        "id" in n ? [{ id: n.id, title: n.title, section: "wikilink" as const }] : [],
-      );
-      const normalizedQuery = linkQuery.toLowerCase();
-      const exactMatch = notesToLink.some((n) => n.title.toLowerCase() === normalizedQuery);
-      setDisplay(
-        [
-          ...notesToLink,
-          ...(linkQuery && !exactMatch
-            ? [{ id: null, title: linkQuery, section: "wikilink" as const }]
-            : []),
-        ],
-        qsState,
-      );
-      return;
-    }
-    if (nextQuery.startsWith("/") || nextQuery.startsWith(">")) {
-      const id = stateStore.get("activeId") as Id | null;
-      const matchedCommands = await getAllCommands(id, nextQuery, qsState);
-      setDisplay(matchedCommands, qsState);
-      return;
-    }
+    if (nextQuery.startsWith("#")) return handleTagPrefix({ nextQuery, isStale, qsState });
+    if (nextQuery.startsWith("[[")) return handleLinkPrefix({ nextQuery, isStale, qsState });
+    if (nextQuery.startsWith("/") || nextQuery.startsWith(">"))
+      return handleCommandPrefix({ nextQuery, isStale, qsState });
     const createItem = { title: nextQuery, section: "create" as const };
     const titleResults = computeTitleFilterResults(nextQuery);
     if (titleResults.length > 0) {
@@ -133,7 +103,6 @@ const filterTitles = withLatestGuard(
       }
       return;
     }
-    if (isStale()) return;
     const ftsResults = await handleFtsSearch(nextQuery);
     if (isStale()) return;
     qsState.lastQuery = nextQuery;
@@ -149,7 +118,7 @@ const filterTitles = withLatestGuard(
   },
 );
 
-function computeTitleFilterResults(query: SearchQuery) {
+function computeTitleFilterResults(query: string) {
   const normalizedQuery = normalizeText(query);
   if (!normalizedQuery) return [];
   const tokens = normalizedQuery.split(/\s+/);
@@ -191,37 +160,34 @@ function computeTitleFilterResults(query: SearchQuery) {
   );
   const limit = Math.min(results.length, 15);
   const noteIndex = noteStore.get("noteIndex");
-  const displayNotes: QuickSwitchDisplayBadge[] = [];
-  displayNotes.push(
+  return [
     ...toDisplayBadges(
       results.map((r) => r.id),
       "search",
       noteIndex,
       { limit },
     ),
-  );
-  return displayNotes;
+  ];
 }
 
-const handleFtsSearch = withLatestGuard(async (isStale, searchInput: SearchQuery) => {
+const handleFtsSearch = withLatestGuard(async (isStale, searchInput: string) => {
   const nextQuery = searchInput.trim();
-  if (nextQuery.length > MAX_SEARCH_LENGTH) return;
+  if (nextQuery.length > MAX_SEARCH_LENGTH) return [];
   if (!nextQuery) {
     return [];
   }
   const result = await search(nextQuery);
-  if (isStale()) return;
+  if (isStale()) return [];
   if (!result.success) {
     rendererLogger.appError("[handleSearch]: Failed to search:", result.error);
-    return;
+    return [];
   }
-  const data: MappedMatches[] = result.data.map((row) => ({
+  return result.data.map((row) => ({
     id: row.id,
     title: row.title,
     snippet: row.search_match,
     rank: row.rank,
   }));
-  return data;
 });
 
 function findExactMatch(doc: PMNode, snippet?: string) {
@@ -246,11 +212,7 @@ function findExactMatch(doc: PMNode, snippet?: string) {
   return foundPos;
 }
 
-async function getMatchedImageItems(
-  id: Id | null,
-  cmdQuery: SearchQuery,
-  qsState: QuickSwitchState,
-) {
+async function getMatchedImageItems(id: Id | null, cmdQuery: string, qsState: QuickSwitchState) {
   if (!id) return [];
   if (qsState.cachedHashes === null) {
     const result = await getUsedImages(id);
@@ -274,6 +236,42 @@ async function getMatchedImageItems(
     qsState.cachedHashes = mapped;
   }
   return filterByTitle(cmdQuery, qsState.cachedHashes);
+}
+
+async function handleCommandPrefix({ nextQuery, isStale, qsState }: PrefixHandlerArgs) {
+  const id = stateStore.get("activeId") as Id | null;
+  const matchedCommands = await getAllCommands(id, nextQuery, qsState);
+  if (isStale()) return;
+  setDisplay(matchedCommands, qsState);
+}
+
+async function handleTagPrefix({ nextQuery, isStale, qsState }: PrefixHandlerArgs) {
+  const matchedTags = await getAllTags(nextQuery);
+  if (isStale()) return;
+  setDisplay(matchedTags, qsState);
+}
+
+async function handleLinkPrefix({ nextQuery, isStale, qsState }: PrefixHandlerArgs) {
+  const linkQuery = nextQuery
+    .slice(2)
+    .replace(/[\[\]]/g, "")
+    .trim();
+  const rawNotes = linkQuery ? computeTitleFilterResults(linkQuery) : await computeDisplayNotes();
+  if (isStale()) return;
+  const notesToLink = rawNotes.flatMap((n) =>
+    "id" in n ? [{ id: n.id, title: n.title, section: "wikilink" as const }] : [],
+  );
+  const normalizedQuery = linkQuery.toLowerCase();
+  const exactMatch = notesToLink.some((n) => n.title.toLowerCase() === normalizedQuery);
+  setDisplay(
+    [
+      ...notesToLink,
+      ...(linkQuery && !exactMatch
+        ? [{ id: null, title: linkQuery, section: "wikilink" as const }]
+        : []),
+    ],
+    qsState,
+  );
 }
 
 export { filterByTitle, filterTitles, findExactMatch, getMatchedImageItems };

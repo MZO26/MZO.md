@@ -91,17 +91,30 @@ type ImageItem = { title: string; hash: string; section: "images" };
 type QuickSwitchDisplayCommand =
   ActionEntry<"command", EditorEventStrings> | ActionEntry<"setting", SettingEventStrings>;
 
+type TaskSummary = { completed: number; total: number; openTitles: string[] };
+
+type NoteSectionBadge = Pick<NoteListItem, "id" | "title"> & {
+  section: NoteSection;
+  tasks?: TaskSummary;
+};
+
+type WikilinkSectionBadge = { id: Id | null; title: string; section: "wikilink" };
+
+type TagSectionBadge = {
+  title: string;
+  section: "tag";
+  count: number;
+  isActive?: boolean;
+};
+
+type CreateSectionBadge = { title: string; section: "create" };
+
 type QuickSwitchDisplayBadge =
-  | (Pick<NoteListItem, "id" | "title"> & { section: NoteSection })
-  | { id: Id | null; title: string; section: "wikilink" }
-  | { title: string; section: "create" }
+  | NoteSectionBadge
+  | WikilinkSectionBadge
+  | CreateSectionBadge
   | QuickSwitchDisplayCommand
-  | {
-      title: string;
-      section: "tag";
-      count: number;
-      isActive?: boolean;
-    }
+  | TagSectionBadge
   | QuickSwitchFullTextItem
   | ImageItem;
 
@@ -128,6 +141,7 @@ export type {
   ActionMap,
   ActiveStateParams,
   AppIcons,
+  CreateSectionBadge,
   ExportFormat,
   FilterMode,
   ImageCompressionPayload,
@@ -135,6 +149,7 @@ export type {
   KnownSystemTag,
   MappedMatches,
   NoteSection,
+  NoteSectionBadge,
   QuickSwitchDisplayBadge,
   QuickSwitchFullTextItem,
   Sections,
@@ -143,7 +158,10 @@ export type {
   SidebarParams,
   SnippetGenParams,
   SystemTag,
+  TagSectionBadge,
+  TaskSummary,
   ToolbarItem,
+  WikilinkSectionBadge,
   WorkerRequest,
   WorkerResult,
 };

@@ -3,6 +3,7 @@ import {
   docWalker,
   extractText,
   snippetGenerator,
+  taskWalker,
   textConverter,
   titleGenerator,
 } from "@/components/editor/editor-generators";
@@ -83,6 +84,7 @@ async function setImportedContent(files: ImportContent[]): Promise<Result<Create
         content: json,
         plain_text: extractText(json),
         ...docWalker(json),
+        tasks: taskWalker(json),
         pinned: false,
       };
       processedPayloads.push(payload);

@@ -5,6 +5,7 @@ import { useCore } from "@/utils/registry";
 import type { Action, ActionMap, ActiveStateParams, ToolbarItem } from "@/utils/types";
 import { createIconButton } from "@/utils/ui";
 import { localStore } from "@shared/state";
+import type { EditorEvents } from "@tiptap/core";
 
 const buttonMap = new Map<string, HTMLButtonElement>();
 
@@ -67,12 +68,16 @@ function buildToolbarMenu(container: HTMLDivElement, actions: ActionMap) {
   if (localStore.get("toolbarCollapsed") === false) {
     updateActiveStates({ buttonElements: buttonMap, actions, editor });
   }
-  editor.on("transaction", ({ transaction }) => {
+  const handleTransaction = ({ transaction }: EditorEvents["transaction"]) => {
     if (!transaction.docChanged && !transaction.selectionSet) return;
     if (localStore.get("toolbarCollapsed") === false) {
       updateActiveStates({ buttonElements: buttonMap, actions, editor });
     }
-  });
+  };
+  editor.on("transaction", handleTransaction);
+  return function unsubscribe() {
+    editor.off("transaction", handleTransaction);
+  };
 }
 
 function setupToolbarListeners(container: HTMLDivElement, actions: ActionMap) {
