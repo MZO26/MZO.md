@@ -57,7 +57,8 @@ const MCP_TAG_FILTER = allowAll
 ) AND ${NOT_PRIVATE}`;
 
 const listNotesStmt = db.prepare(`
-  SELECT n.id, n.title, n.created_at
+  SELECT n.id, n.title, n.created_at, 
+  n.updated_at
   FROM notes n
   WHERE ${MCP_TAG_FILTER}
   ORDER BY n.created_at DESC
@@ -65,13 +66,15 @@ const listNotesStmt = db.prepare(`
 `);
 
 const getNoteByIdStmt = db.prepare(`
-  SELECT n.id, n.title, n.content, n.created_at
+  SELECT n.id, n.title, n.content, n.created_at, 
+  n.updated_at
   FROM notes n
   WHERE n.id = $id AND ${MCP_TAG_FILTER}
 `);
 
 const getNoteByTitleStmt = db.prepare(`
-  SELECT n.id, n.title, n.content, n.created_at
+  SELECT n.id, n.title, n.content, n.created_at, 
+  n.updated_at
   FROM notes n
   WHERE n.title = $title COLLATE NOCASE AND ${MCP_TAG_FILTER}
   ORDER BY n.created_at DESC
@@ -84,6 +87,7 @@ const listTasksStmt = db.prepare(`
   FROM note_tasks t
   JOIN notes n ON n.id = t.note_id
   WHERE (${MCP_TAG_FILTER})
+    AND ($id IS NULL or t.note_id = $id)
     AND ($checked IS NULL OR t.task_checked = $checked)
     AND (
       $query IS NULL

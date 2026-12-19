@@ -1,8 +1,8 @@
 import db from "@electron/db/database";
 import { mainLogger } from "@electron/handler/permission-handler";
+import { getUriContent, PROTOCOL } from "@electron/helpers";
 import { IPC_CHANNELS } from "@electron/ipc/ipc-channels";
 import { isNoteID, type Id } from "@shared/schemas/note-schema";
-import { UNTITLED } from "@shared/shared-constants";
 import { clipboard, ClipboardItem, type BrowserWindow } from "electron";
 
 interface LinkState {
@@ -16,8 +16,6 @@ const LinkAppState: LinkState = {
   queued: null,
   pendingUrl: null,
 };
-
-export const PROTOCOL = "mzo";
 
 function handleUrl(win: BrowserWindow, raw: string) {
   let url: URL;
@@ -37,17 +35,6 @@ function handleUrl(win: BrowserWindow, raw: string) {
     return;
   }
   win.webContents.send(IPC_CHANNELS.TRIGGER_OPEN_NOTE_URI, id);
-}
-
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-function getUriContent(id: Id, title: string) {
-  const url = new URL(`${PROTOCOL}://open`);
-  url.searchParams.set("note", id);
-  const uri = url.toString();
-  const html = `<a href="${escapeHtml(uri)}">${escapeHtml(title || UNTITLED)}</a>`;
-  return { uri, html };
 }
 
 async function copyNoteLinks(ids: Id[]) {

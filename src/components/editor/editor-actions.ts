@@ -223,7 +223,7 @@ function looksLikeMarkdown(text: string) {
 }
 
 const strongSignals = [
-  /^#{1,6}\s+\S/m,
+  /^#{1,6}[ \t]+\S/m,
   /^```|~~~/m,
   /!\[[^\]\n]*\]\([^)\n]+\)/,
   /\[[^\]\n]+\]\([^)\n]+\)/,

@@ -1,10 +1,12 @@
+import { getUriContent } from "@electron/helpers";
 import { AppErrorCode } from "@shared/errors";
 import type {
   MCPNoteListRequest,
   MCPNoteRequest,
+  MCPOutline,
   MCPTaskRequest,
 } from "@shared/schemas/mcp-schema";
-import type { SearchResult } from "@shared/schemas/note-schema";
+import type { Id, SearchResult } from "@shared/schemas/note-schema";
 import { getMarkdownManager } from "@shared/schemas/request-schema";
 import type { Failure } from "@shared/shared-types";
 import type { JSONContent } from "@tiptap/core";
@@ -92,21 +94,61 @@ function sliceMarkdown(
 function formatNoteListRequestOutput(request: MCPNoteListRequest) {
   if (request.length === 0) return "No notes found.";
   return request
-    .map((r) => [`ID: ${r.id}`, `Title: ${r.title}`, `Created: ${r.created_at}`].join("\n"))
+    .map((r) =>
+      [
+        `ID: ${r.id}`,
+        `Title: ${r.title}`,
+        `Note-URI: ${getUriContent(r.id, r.title).uri}`,
+        `Created: ${r.created_at}`,
+        `Updated: ${r.updated_at}`,
+      ].join("\n"),
+    )
     .join("\n---\n");
 }
 
 function formatFtsRequestOutput(results: Omit<SearchResult, "rank">[]) {
   if (results.length === 0) return "No matching notes found.";
   return results
-    .map((r) => [`ID: ${r.id}`, `Title: ${r.title}`, `Snippet: ${r.search_match}`].join("\n"))
+    .map((r) =>
+      [
+        `ID: ${r.id}`,
+        `Title: ${r.title}`,
+        `Note-URI: ${getUriContent(r.id, r.title).uri}`,
+        `Snippet: ${r.search_match.replace(/\s+/g, " ").trim()}`,
+      ].join("\n"),
+    )
     .join("\n---\n");
 }
 
 function formatNoteRequestOutput(request: MCPNoteRequest) {
-  const { id, created_at, title, markdown } = request;
-  const header = [`ID: ${id}`, `Title: ${title}`, `Created: ${created_at}`].join("\n");
+  const { id, created_at, updated_at, title, markdown } = request;
+  const header = [
+    `ID: ${id}`,
+    `Title: ${title}`,
+    `Note-URI: ${getUriContent(id, title).uri}`,
+    `Created: ${created_at}`,
+    `Updated: ${updated_at}`,
+  ].join("\n");
   return `${header}\n\n---\n\n${markdown}`;
+}
+
+function formatNoteOutlineRequestOutput(results: {
+  id: Id;
+  title: string;
+  outline: MCPOutline[];
+}): string {
+  const header = [
+    `ID: ${results.id}`,
+    `Title: ${results.title}`,
+    `Note-URI: ${getUriContent(results.id, results.title).uri}`,
+  ];
+  if (results.outline.length === 0) {
+    return [...header, "No headings found in this note."].join("\n");
+  }
+  const outline = results.outline.map(
+    (h) => `${"#".repeat(h.level)} ${h.text} (offset ${h.offset}, ${h.length} chars)`,
+  );
+  return [...header, "", ...outline].join("\n");
 }
 
 type TaskFormat = { title: string; updatedAt: string; tasks: string[] };
@@ -123,14 +165,43 @@ function formatNoteTaskRequestOutput(results: MCPTaskRequest[]): string {
     return acc;
   }, new Map<MCPTaskRequest["note_id"], TaskFormat>());
   return Array.from(tasksPerNote, ([id, { title, updatedAt, tasks }]) =>
-    [`## ${title}`, `ID: ${id} | Updated: ${updatedAt.slice(0, 10)}`, ...tasks].join("\n"),
+    [
+      `## ${title}`,
+      `ID: ${id} | Updated: ${updatedAt.slice(0, 10)}`,
+      `Note-URI: ${getUriContent(id, title).uri}`,
+      ...tasks,
+    ].join("\n"),
   ).join("\n\n");
+}
+
+export type Heading = { level: number; text: string; offset: number };
+
+const HEADING_RE = /^(#{1,6})[ \t]+(\S.*?)\s*$/;
+
+function extractHeadings(markdown: string): Heading[] {
+  const headings: Heading[] = [];
+  let inFence = false;
+  let offset = 0;
+  for (const line of markdown.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+    } else if (!inFence) {
+      const match = HEADING_RE.exec(line);
+      const level = match?.[1];
+      const text = match?.[2];
+      if (level && text) headings.push({ level: level.length, text: text.slice(0, 500), offset });
+    }
+    offset += line.length + 1;
+  }
+  return headings;
 }
 
 export {
   decideErrorMsg,
+  extractHeadings,
   formatFtsRequestOutput,
   formatNoteListRequestOutput,
+  formatNoteOutlineRequestOutput,
   formatNoteRequestOutput,
   formatNoteTaskRequestOutput,
   normalize,

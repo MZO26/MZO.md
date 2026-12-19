@@ -7,6 +7,7 @@ import {
 } from "@electron/mcp/mcp-db";
 import {
   DEFAULT_MAX_CHARS,
+  extractHeadings,
   normalize,
   serialize,
   sliceMarkdown,
@@ -17,10 +18,12 @@ import { DbContentCodec } from "@shared/schemas/editor-schema";
 import {
   type MCPNoteListRequest,
   MCPNoteListRequestSchema,
+  MCPNoteOutlineRequestSchema,
   MCPNotePreSerializedSchema,
   type MCPNoteRequest,
   MCPNoteRequestSchema,
   type MCPNoteRow,
+  type MCPOutline,
   type MCPTaskRequest,
   MCPTaskRequestSchema,
   type MCPTasksInput,
@@ -34,13 +37,64 @@ import {
 import type { Result } from "@shared/shared-types";
 import { z, type ZodError } from "zod";
 
+function getNoteOutline({
+  id,
+  title,
+}: { id?: Id | undefined; title?: string | undefined } = {}): Result<
+  { id: Id; title: string } & { outline: MCPOutline[] },
+  AppErrorCode | ZodError
+> {
+  if (id === undefined && title === undefined) {
+    return { success: false, error: AppErrorCode.InvalidArguments };
+  }
+  const row = (
+    id !== undefined
+      ? getNoteByIdStmt.get({ $id: id })
+      : title !== undefined
+        ? getNoteByTitleStmt.get({ $title: title })
+        : undefined
+  ) as MCPNoteRow | undefined;
+  if (!row) {
+    return { success: false, error: AppErrorCode.NotFound };
+  }
+  const validated = MCPNotePreSerializedSchema.safeParse({
+    ...row,
+    content: DbContentCodec.decode(row.content),
+  });
+  if (!validated.success) {
+    console.error("[MCP]: get-note-outline validation failed:", validated.error.issues);
+    return { success: false, error: AppErrorCode.InvalidData };
+  }
+  const cleanMarkdown = stripImages(serialize(validated.data.content));
+  const headings = extractHeadings(cleanMarkdown);
+  const withLength = headings.map((h, i) => {
+    const next = headings.slice(i + 1).find((n) => n.level <= h.level);
+    return { ...h, length: (next?.offset ?? cleanMarkdown.length) - h.offset };
+  });
+  const validatedHeadings = z.array(MCPNoteOutlineRequestSchema).safeParse(withLength);
+  if (!validatedHeadings.success) {
+    console.error("[MCP]: extracted headings validation failed:", validatedHeadings.error.issues);
+    return { success: false, error: AppErrorCode.InvalidData };
+  }
+  return {
+    success: true,
+    data: {
+      id: validated.data.id,
+      title: validated.data.title,
+      outline: validatedHeadings.data,
+    },
+  };
+}
+
 function listTasks({
+  id,
   task_checked,
   query,
   updated_before,
   limit,
 }: MCPTasksInput): Result<MCPTaskRequest[], AppErrorCode | ZodError> {
   const rows = listTasksStmt.all({
+    $id: id ?? null,
     $checked: task_checked === undefined ? null : DbBoolCodec.encode(task_checked),
     $query: query ? query.replace(/[\\%_]/g, "\\$&") : null,
     $updated_before: updated_before ?? null,
@@ -123,6 +177,7 @@ function getById({
     id: validated.data.id,
     title: validated.data.title,
     created_at: validated.data.created_at,
+    updated_at: validated.data.updated_at,
     markdown: sliceMarkdown(cleanMarkdown, offset, maxChars),
   });
   if (request.data) {
@@ -133,4 +188,4 @@ function getById({
   }
 }
 
-export { getById, listAvailableNotes, listTasks, queryFts };
+export { getById, getNoteOutline, listAvailableNotes, listTasks, queryFts };

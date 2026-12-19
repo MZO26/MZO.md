@@ -4,7 +4,7 @@ import { initBackupScheduler } from "@electron/fs/fs-backup";
 import { imageSweep } from "@electron/fs/fs-image";
 import { flushLogs } from "@electron/fs/fs-log";
 import { setupGlobalErrorHandling } from "@electron/handler/global-handler";
-import { handleUrl, LinkAppState, PROTOCOL } from "@electron/handler/link-handler";
+import { handleUrl, LinkAppState } from "@electron/handler/link-handler";
 import {
   navigationHandler,
   registerCustomProtocol,
@@ -12,6 +12,7 @@ import {
 } from "@electron/handler/navigation-handler";
 import { mainLogger, setPermissions } from "@electron/handler/permission-handler";
 import { settingsService } from "@electron/handler/settings-handler";
+import { PROTOCOL } from "@electron/helpers";
 import { IPC_CHANNELS } from "@electron/ipc/ipc-channels";
 import { registerIpc } from "@electron/ipc/ipc-validation";
 import { getTitleBarOverlay, initTheme, onOSThemeChange } from "@electron/titlebar";

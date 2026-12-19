@@ -1,4 +1,6 @@
 import { AppBackendError, AppErrorCode } from "@shared/errors";
+import type { Id } from "@shared/schemas/note-schema";
+import { UNTITLED } from "@shared/shared-constants";
 
 /**
  * Processes items from any iterable with a bounded concurrency limit,
@@ -85,4 +87,17 @@ async function withTimeout<T>(task: Promise<T>, timeoutMs: number): Promise<T> {
   }
 }
 
-export { processWithLimit, withTimeout };
+const PROTOCOL = "mzo";
+
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+function getUriContent(id: Id, title: string) {
+  const url = new URL(`${PROTOCOL}://open`);
+  url.searchParams.set("note", id);
+  const uri = url.toString();
+  const html = `<a href="${escapeHtml(uri)}">${escapeHtml(title || UNTITLED)}</a>`;
+  return { uri, html };
+}
+
+export { getUriContent, processWithLimit, PROTOCOL, withTimeout };
