@@ -178,7 +178,7 @@ function getById({
     title: validated.data.title,
     created_at: validated.data.created_at,
     updated_at: validated.data.updated_at,
-    markdown: sliceMarkdown(cleanMarkdown, offset, maxChars),
+    markdown: sliceMarkdown(cleanMarkdown, offset, Math.min(maxChars, DEFAULT_MAX_CHARS)),
   });
   if (request.data) {
     return { success: true, data: request.data };

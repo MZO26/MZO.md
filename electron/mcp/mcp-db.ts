@@ -42,7 +42,7 @@ function ensureSchemaReady(db: DatabaseSync): boolean {
 
 const db = openDatabase();
 
-const allowAll = process.env["MCP_ALLOW_ALL"] === "1";
+export const allowAll = process.env["MCP_ALLOW_ALL"] === "1";
 
 const NOT_PRIVATE = `NOT EXISTS (
   SELECT 1 FROM note_tags nt

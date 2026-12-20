@@ -69,9 +69,9 @@ const MCPGetNoteInputSchema = z
     maxChars: z
       .int()
       .min(1000)
-      .max(50_000)
+      .max(10_000)
       .default(DEFAULT_MAX_CHARS)
-      .describe("Maximum characters to return (1000-50000, default: 15000)."),
+      .describe("Maximum characters to return (1000-10000, default: 10000)."),
   })
   .refine((v) => v.id !== undefined || v.title !== undefined, {
     message: "Provide either 'id' or 'title'.",
