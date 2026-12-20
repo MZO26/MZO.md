@@ -34,43 +34,36 @@ async function processWithLimit<T, R>(
   concurrency: number,
   processItem: (item: T, index: number) => Promise<R>,
 ): Promise<R[]> {
-  if (!Number.isInteger(concurrency) || concurrency < 1) {
+  if (!Number.isInteger(concurrency) || concurrency < 1)
     throw new AppBackendError(AppErrorCode.CancelledOperation);
-  }
-  const knownSize = Array.isArray(items)
-    ? items.length
-    : items instanceof Set || items instanceof Map
-      ? items.size
-      : undefined;
-  if (knownSize === 0) return [];
+  const list = Array.from(items);
+  const results = new Array<R>(list.length);
 
-  const workerCount = knownSize !== undefined ? Math.min(concurrency, knownSize) : concurrency;
-  const iterator = Iterator.from(items);
-  const results: R[] = knownSize !== undefined ? new Array<R>(knownSize) : [];
   let nextIndex = 0;
   let aborted = false;
 
-  async function worker(): Promise<void> {
-    while (!aborted) {
-      const next = iterator.next();
-      if (next.done) break;
-      const index = nextIndex++;
-      try {
-        results[index] = await processItem(next.value, index);
-      } catch (error: unknown) {
-        aborted = true;
-        throw error;
+  async function worker() {
+    try {
+      while (!aborted && nextIndex < list.length) {
+        const index = nextIndex++;
+        const next = list[index] as T;
+        results[index] = await processItem(next, index);
       }
+    } catch (error: unknown) {
+      aborted = true;
+      throw error;
     }
   }
 
-  const workers = Array.from({ length: workerCount }, () => worker());
-  try {
-    await Promise.all(workers);
-    return results;
-  } finally {
-    iterator.return?.();
+  const workers = Array.from({ length: Math.min(concurrency, list.length) }, () => worker());
+  const settled = await Promise.allSettled(workers);
+  const failed = settled.find((r): r is PromiseRejectedResult => r.status === "rejected");
+  if (failed) {
+    throw failed.reason instanceof AppBackendError
+      ? failed.reason
+      : new AppBackendError(AppErrorCode.UnknownError, failed.reason);
   }
+  return results;
 }
 
 async function withTimeout<T>(task: Promise<T>, timeoutMs: number): Promise<T> {

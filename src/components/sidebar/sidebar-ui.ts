@@ -16,7 +16,7 @@ import {
 import { isNoteID, type NoteListItem } from "@shared/schemas/note-schema";
 import type { AppSettings } from "@shared/schemas/store-schema";
 import { UNTITLED } from "@shared/shared-constants";
-import { localStore, settingsStore } from "@shared/state";
+import { localStore, settingsStore, stateStore } from "@shared/state";
 import DOMPurify from "dompurify";
 
 const getNoteItemClone = createTemplateCloner("noteItemTemplate", isDiv);
@@ -115,7 +115,10 @@ function renderSidebarEmptyState() {
   }
   const titleEl = requireElement<HTMLHeadingElement>(".empty-state-title", emptyStateClone);
   titleEl.textContent = "No notes here";
-  sidebar.replaceChildren(emptyStateClone);
+  const activeTag = stateStore.get("activeTag");
+  const currentMode: FilterMode = activeTag ? "tag" : "recent";
+  const headerElement = handleHeaderChange(currentMode, activeTag ?? undefined);
+  sidebar.replaceChildren(...(headerElement ? [headerElement] : []), emptyStateClone);
 }
 
 function toggleSidebar(collapsed: boolean) {
