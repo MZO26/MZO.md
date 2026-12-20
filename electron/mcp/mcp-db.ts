@@ -109,7 +109,7 @@ const ftsStmt = db.prepare(`
   JOIN notes n ON n.rowid = notes_fts.rowid
   WHERE notes_fts MATCH $ftsQuery AND ${MCP_TAG_FILTER}
   ORDER BY notes_fts.rank ASC
-  LIMIT 10
+  LIMIT 5
 `);
 
 export { db, ftsStmt, getNoteByIdStmt, getNoteByTitleStmt, listNotesStmt, listTasksStmt };

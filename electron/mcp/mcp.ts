@@ -33,22 +33,22 @@ function createServer() {
     {
       maxToolInputElements: 10_000,
       instructions:
-        "Read-only access to personal Markdown notes. " +
-        "Use 'search-notes' for keyword lookups or 'list-notes' to browse available notes, " +
-        "then call 'get-note' with the returned ID to read the content. " +
-        "Long notes are truncated at 'maxChars' (default 15,000); use 'offset' to read further. " +
-        "For a long note, call 'get-note-outline' first: it lists the headings with offset and length, " +
-        "which you can pass to 'get-note' as 'offset' and 'maxChars' to read a single section. " +
-        "Offsets are only valid while the note is unchanged. " +
-        "Use 'list-tasks' to see checkbox tasks across notes, optionally filtered by checked state or text.",
+        "Read-only access to personal Markdown notes. Follow this workflow to keep context usage low:\n" +
+        "1. Discover: Use 'search-notes' for keyword lookups, 'list-notes' to browse recent notes, or 'list-tasks' to find checkbox tasks.\n" +
+        "2. Pick one: Check each note's character length and select only the single most relevant ID—never bulk-fetch multiple notes.\n" +
+        "3. Navigate long notes (>10,000 chars): Call 'get-note-outline' first to get headings with 'offset' and 'length'.\n" +
+        "4. Read: Call 'get-note' with the note ID. For long notes, pass 'offset' and 'maxChars' from the outline to read only the needed section. " +
+        "Offsets are valid only while the note is unchanged.",
     },
   );
   server.registerTool(
     "list-notes",
     {
       description:
-        "List up to 100 notes (ID, title, created_at, updated_at), ordered by most recently updated. Use for browsing or getting an overview; use search for keyword queries and get-note to read full content. " +
-        "For long notes, check get-note-outline first",
+        "List up to 100 notes ordered by most recently updated (ID, title, character length, created_at, updated_at). " +
+        "Use for browsing or getting an overview without a search term. " +
+        "Next step: call 'get-note' for short notes (<=10,000 chars) or 'get-note-outline' first for long notes (>10,000 chars). " +
+        "For keyword lookups use 'search-notes'; for checkboxes use 'list-tasks'.",
       inputSchema: MCPListNotesInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -83,8 +83,10 @@ function createServer() {
     "get-note",
     {
       description:
-        "Fetch the full Markdown content and metadata of a single note by its ID. Use after finding a relevant note ID via search, list, or task tools " +
-        "For long notes, check get-note-outline first",
+        "Fetch Markdown content and metadata of a single note by ID (capped at 15,000 chars per call; supports offset). " +
+        "Rules: (1) Open ONLY the single most relevant note from search/list results—never fetch multiple notes in bulk. " +
+        "(2) For notes longer than 15,000 chars, call get-note-outline first and read only the needed offset range. " +
+        "(3) Do NOT paginate sequentially through all offsets unless explicitly asked to read the entire document.",
       inputSchema: MCPGetNoteInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -119,9 +121,9 @@ function createServer() {
     "get-note-outline",
     {
       description:
-        "Lists the headings of one note (level, text, character offset) in document order, " +
-        "without loading the note body. Use it to see the structure of a long note before " +
-        "reading parts of it with get-note. Identify the note by id (preferred) or exact title.",
+        "Return the heading structure of a single note (level, text, character offset, section length) without loading the body. " +
+        "Identify the note by ID (preferred) or exact title. " +
+        "Always call this BEFORE 'get-note' for notes >10,000 chars, then pass a heading's 'offset' and 'length' as 'offset' and 'maxChars' to 'get-note' to read only that section.",
       inputSchema: MCPNoteOutlineInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -156,13 +158,9 @@ function createServer() {
     "list-tasks",
     {
       description:
-        "Lists checkbox tasks (- [ ] / - [x]) across notes, grouped by note with id, title, " +
-        "last update and note URI. Open tasks come first, then newest notes. " +
-        "Optional filters: id (only tasks of this note), task_checked (true = done, false = open), " +
-        "query (text match in the task or note title, 2-100 characters), " +
-        "updated_before (only notes last updated before this date, YYYY-MM-DD, local time), " +
-        "limit (1-100, default 50). " +
-        "Use the note id with get-note or get-note-outline to read the note.",
+        "List Markdown checkbox tasks (- [ ] / - [x]) across notes, grouped by note (ID, title, updated_at, URI). " +
+        "Open tasks appear first, then newest notes. Supports optional filtering by note ID, checked state, keyword, date, and limit (see input schema). " +
+        "Next step: pass a returned note ID to 'get-note' or 'get-note-outline' only if surrounding note context is needed.",
       inputSchema: MCPTasksInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -197,10 +195,10 @@ function createServer() {
     "search-notes",
     {
       description:
-        "Searches note titles and content for a text (case-insensitive substring, 2-100 characters) " +
-        "and returns up to 10 matching notes with id, title and short snippets around the match. " +
-        "Use it to find notes by topic, then read one with get-note using its id. " +
-        "To browse notes without a search term, use list-notes.",
+        "Search note titles and content using full-text keyword matching (FTS5, 2-100 chars). " +
+        "Returns up to 5 ranked matches with ID, title, character length, and context snippets. " +
+        "Next step: pick the single best match and call 'get-note' (<=10,000 chars) or 'get-note-outline' (>10,000 chars). " +
+        "To browse without keywords use 'list-notes'; for checkboxes use 'list-tasks'.",
       inputSchema: MCPSearchNotesInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

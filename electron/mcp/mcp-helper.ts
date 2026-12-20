@@ -60,7 +60,7 @@ function normalize(query: string, operator: "AND" | "OR" = "AND") {
   return result.join(` ${operator} `);
 }
 
-export const DEFAULT_MAX_CHARS = 15_000;
+export const DEFAULT_MAX_CHARS = 10_000;
 
 function sliceMarkdown(
   markdown: string,
