@@ -23,7 +23,8 @@ async function singleExport(filePath: string, data: ExportRequest["content"]) {
   const absoluteTargetFolder = path.dirname(filePath);
   const userDataPath = app.getPath("userData");
   const imagesFolder = path.join(userDataPath, "Images");
-  const portableContent = await sanitizeExportString(data, absoluteTargetFolder, imagesFolder);
+  const assetsDir = path.join(absoluteTargetFolder, "assets");
+  const portableContent = await sanitizeExportString(data, assetsDir, imagesFolder);
   try {
     await withRetry(writeAtomic)(filePath, portableContent);
   } catch (error) {
@@ -57,8 +58,6 @@ async function batchExport(folder: string, payload: ExportRequest[]) {
     if (isPdf) {
       pdfAssets = await getPDFAssets();
       hiddenWin = createHiddenPdfWindow();
-    } else {
-      await fs.mkdir(assetsDir, { recursive: true });
     }
     const exported = await processWithLimit(
       updatedPayload,
