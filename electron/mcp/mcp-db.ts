@@ -28,12 +28,12 @@ function openDatabase() {
 function ensureSchemaReady(db: DatabaseSync): boolean {
   const rows = db
     .prepare(
-      `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('notes', 'notes_fts', 'note_tags')`,
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('notes', 'notes_fts', 'note_tags', 'note_tasks')`,
     )
     .all();
-  if (rows.length < 3) {
+  if (rows.length < 4) {
     console.error(
-      "[MCP]: DB schema not ready (notes / notes_fts / note_tags missing). Please start the app at least once",
+      "[MCP]: DB schema not ready (notes / notes_fts / note_tags / note_tasks missing). Please start the app at least once",
     );
     return false;
   }
